@@ -69,7 +69,7 @@ function validateStartup() {
   if (config.nodeEnv === 'production' && !config.webappUrl) {
     return { ok: false, error: 'WEBAPP_URL is required in production (CORS allowlist)' };
   }
-  if (config.nodeEnv === 'production' && !config.partner.configured) {
+  if (config.nodeEnv === 'production' && !config.partner.configured && !config.partner.allowMockInProd) {
     return {
       ok: false,
       error:

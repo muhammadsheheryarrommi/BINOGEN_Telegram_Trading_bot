@@ -1,7 +1,5 @@
 require('dotenv').config();
 const { Telegraf, Markup } = require('telegraf');
-const { HttpsProxyAgent } = require('https-proxy-agent');
-const { SocksProxyAgent } = require('socks-proxy-agent');
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const WEBAPP_URL = process.env.WEBAPP_URL;
@@ -9,13 +7,30 @@ const PROXY_URL = process.env.PROXY_URL;
 const AFFILIATE_REGISTRATION_URL = (process.env.AFFILIATE_REGISTRATION_URL || '').trim();
 
 if (!BOT_TOKEN) {
-  console.error('[Startup] BOT_TOKEN is required');
+  console.error('[Startup] BOT_TOKEN is required — create bot/.env (not in git)');
   process.exit(1);
 }
 
 if (!WEBAPP_URL) {
-  console.error('[Startup] WEBAPP_URL is required — set it in .env');
+  console.error('[Startup] WEBAPP_URL is required — set HTTPS Mini App URL in bot/.env');
   process.exit(1);
+}
+
+if (!WEBAPP_URL.startsWith('https://')) {
+  console.error('[Startup] WEBAPP_URL must start with https://');
+  process.exit(1);
+}
+
+async function createTelegramAgent() {
+  if (!PROXY_URL) return undefined;
+  if (PROXY_URL.startsWith('socks')) {
+    const { SocksProxyAgent } = await import('socks-proxy-agent');
+    console.log('Using SOCKS proxy for Telegram API');
+    return new SocksProxyAgent(PROXY_URL);
+  }
+  const { HttpsProxyAgent } = await import('https-proxy-agent');
+  console.log('Using HTTP(S) proxy for Telegram API');
+  return new HttpsProxyAgent(PROXY_URL);
 }
 
 function buildAffiliateRegistrationUrl(telegramId, username) {
@@ -34,18 +49,6 @@ function escapeHtml(text) {
   if (!text) return '';
   return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
-
-let agent;
-if (PROXY_URL) {
-  agent = PROXY_URL.startsWith('socks')
-    ? new SocksProxyAgent(PROXY_URL)
-    : new HttpsProxyAgent(PROXY_URL);
-  console.log('Using configured proxy for Telegram API');
-}
-
-const bot = new Telegraf(BOT_TOKEN, {
-  telegram: { agent },
-});
 
 const getLang = (ctx) => {
   const code = ctx.from?.language_code || 'en';
@@ -119,53 +122,59 @@ const MESSAGES = {
   },
 };
 
-bot.start(async (ctx) => {
-  const lang = getLang(ctx);
-  const msg = MESSAGES[lang];
-  const firstName = ctx.from?.first_name || 'Trader';
+function registerHandlers(bot) {
+  bot.start(async (ctx) => {
+    const lang = getLang(ctx);
+    const msg = MESSAGES[lang];
+    const firstName = ctx.from?.first_name || 'Trader';
 
-  await ctx.reply(msg.welcome(firstName), {
-    parse_mode: 'HTML',
-    ...Markup.inlineKeyboard([[Markup.button.webApp(msg.openApp, WEBAPP_URL)]]),
-  });
-
-  await new Promise((r) => setTimeout(r, 700));
-  await ctx.reply(msg.onboard1, { parse_mode: 'HTML' });
-
-  await new Promise((r) => setTimeout(r, 550));
-  await ctx.reply(msg.onboard2, {
-    parse_mode: 'HTML',
-    ...Markup.inlineKeyboard([[Markup.button.webApp(msg.openAppBtn, WEBAPP_URL)]]),
-  });
-
-  const regUrl = buildAffiliateRegistrationUrl(ctx.from?.id, ctx.from?.username);
-  if (regUrl) {
-    await new Promise((r) => setTimeout(r, 550));
-    await ctx.reply(msg.registerOnboard, {
+    await ctx.reply(msg.welcome(firstName), {
       parse_mode: 'HTML',
-      ...Markup.inlineKeyboard([[Markup.button.url(msg.registerBtn, regUrl)]]),
+      ...Markup.inlineKeyboard([[Markup.button.webApp(msg.openApp, WEBAPP_URL)]]),
     });
-  }
-});
 
-bot.help((ctx) => {
-  const lang = getLang(ctx);
-  const msg = MESSAGES[lang];
-  const regUrl = buildAffiliateRegistrationUrl(ctx.from?.id, ctx.from?.username);
-  const extra = regUrl ? Markup.inlineKeyboard([[Markup.button.url(msg.registerBtn, regUrl)]]) : {};
-  return ctx.reply(msg.help, { parse_mode: 'HTML', ...extra });
-});
+    await new Promise((r) => setTimeout(r, 700));
+    await ctx.reply(msg.onboard1, { parse_mode: 'HTML' });
 
-process.once('SIGINT', () => bot.stop('SIGINT'));
-process.once('SIGTERM', () => bot.stop('SIGTERM'));
+    await new Promise((r) => setTimeout(r, 550));
+    await ctx.reply(msg.onboard2, {
+      parse_mode: 'HTML',
+      ...Markup.inlineKeyboard([[Markup.button.webApp(msg.openAppBtn, WEBAPP_URL)]]),
+    });
 
-console.log('Connecting to Telegram API...');
-bot
-  .launch()
-  .then(() => {
-    console.log('BINOGEN bot is running.');
-  })
-  .catch((err) => {
-    console.error('Failed to launch bot:', err.message);
-    process.exit(1);
+    const regUrl = buildAffiliateRegistrationUrl(ctx.from?.id, ctx.from?.username);
+    if (regUrl) {
+      await new Promise((r) => setTimeout(r, 550));
+      await ctx.reply(msg.registerOnboard, {
+        parse_mode: 'HTML',
+        ...Markup.inlineKeyboard([[Markup.button.url(msg.registerBtn, regUrl)]]),
+      });
+    }
   });
+
+  bot.help((ctx) => {
+    const lang = getLang(ctx);
+    const msg = MESSAGES[lang];
+    const regUrl = buildAffiliateRegistrationUrl(ctx.from?.id, ctx.from?.username);
+    const extra = regUrl ? Markup.inlineKeyboard([[Markup.button.url(msg.registerBtn, regUrl)]]) : {};
+    return ctx.reply(msg.help, { parse_mode: 'HTML', ...extra });
+  });
+}
+
+async function main() {
+  const agent = await createTelegramAgent();
+  const bot = new Telegraf(BOT_TOKEN, { telegram: { agent } });
+  registerHandlers(bot);
+
+  process.once('SIGINT', () => bot.stop('SIGINT'));
+  process.once('SIGTERM', () => bot.stop('SIGTERM'));
+
+  console.log('Connecting to Telegram API...');
+  await bot.launch();
+  console.log('BINOGEN bot is running.');
+}
+
+main().catch((err) => {
+  console.error('Failed to launch bot:', err.message);
+  process.exit(1);
+});
