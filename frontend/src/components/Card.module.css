@@ -1,0 +1,10 @@
+.card {
+  background: var(--bg-card, #0f1a0f);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.06));
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.flush {
+  padding: 0;
+}

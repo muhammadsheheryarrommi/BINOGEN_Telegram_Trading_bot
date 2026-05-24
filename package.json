@@ -1,0 +1,16 @@
+{
+  "name": "emsotrade-phase2",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "backend": "cd backend && npm run dev",
+    "backend:start": "cd backend && npm start",
+    "bot": "cd bot && npm run dev",
+    "bot:start": "cd bot && npm start",
+    "frontend": "cd frontend && npm run dev",
+    "frontend:build": "cd frontend && npm run build",
+    "frontend:preview": "cd frontend && npm run preview",
+    "install:all": "cd backend && npm install && cd ../bot && npm install && cd ../frontend && npm install",
+    "backend:prod": "cd backend && npm start"
+  }
+}

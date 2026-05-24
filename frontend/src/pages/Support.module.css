@@ -1,0 +1,201 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 16px 0;
+  background: #0a0d0a;
+  min-height: 100%;
+}
+
+.infoBanner {
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-align: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.hintToast {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0a0d0a;
+  background: #fbbf24;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+
+.actionHint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #64748b;
+  text-align: center;
+  padding: 0 4px;
+}
+
+.cardStack {
+  padding: 8px 12px;
+}
+
+.sectionTitle {
+  font-size: 12px;
+  color: #7a9a7a;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ── Action row ────────────────────────────────── */
+.actionRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.depositBtn {
+  background: linear-gradient(135deg, #e53e00, #ff6600);
+  border-radius: 14px;
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.depositIcon {
+  font-size: 22px;
+  font-weight: 300;
+  width: 32px;
+  height: 32px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tokenBtn {
+  background: #0f1a0f;
+  border-radius: 14px;
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.tokenBtnText { color: #00c853; font-size: 14px; font-weight: 600; }
+
+/* ── Tutorials ──────────────────────────────────── */
+.tutorialList {
+  display: flex;
+  flex-direction: column;
+  background: #0f1a0f;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.tutorialRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #0f1a0f;
+  width: 100%;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+.tutorialRow:last-child { border-bottom: none; }
+
+.tutorialThumb {
+  width: 52px;
+  height: 36px;
+  border-radius: 6px;
+  background: #1a2a1a;
+  flex-shrink: 0;
+}
+
+.tutorialInfo { flex: 1; min-width: 0; }
+
+.tutorialTitle { font-size: 13px; font-weight: 600; color: #ffffff; margin-bottom: 2px; }
+.tutorialSub   { font-size: 11px; color: #7a9a7a; }
+
+/* ── FAQ ────────────────────────────────────────── */
+.faqList {
+  background: #0f1a0f;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.faqItem { border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.faqItem:last-child { border-bottom: none; }
+
+.faqQuestion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 14px;
+  background: none;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  gap: 8px;
+}
+
+.faqChevron {
+  color: #7a9a7a;
+  font-size: 18px;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+.faqChevron.open { transform: rotate(90deg); }
+
+.faqAnswer {
+  padding: 0 14px 14px;
+  font-size: 13px;
+  color: #7a9a7a;
+  line-height: 1.6;
+}
+
+/* ── Contact ────────────────────────────────────── */
+.contactHint {
+  font-size: 13px;
+  color: #7a9a7a;
+  text-align: center;
+}
+
+.telegramLink { color: #00c853; text-decoration: none; }
+
+/* ── Sticky footer ──────────────────────────────── */
+.stickyFooter {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  margin-left: -16px;
+  margin-right: -16px;
+  padding: 10px 16px 16px;
+  background: linear-gradient(to top, #0a0d0a 70%, transparent);
+  z-index: 50;
+}
+
+.contactBtn {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #e53e00, #ff6600);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+

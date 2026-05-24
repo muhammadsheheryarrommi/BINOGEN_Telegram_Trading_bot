@@ -1,0 +1,241 @@
+.panel {
+  position: fixed;
+  bottom: var(--bottom-nav-height, 56px);
+  left: 0;
+  right: 0;
+  background: #0a0d0a;
+  border-top: 1.5px solid rgba(255,255,255,0.07);
+  padding: 8px 12px max(12px, env(safe-area-inset-bottom, 0px));
+  z-index: 90;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
+  max-height: min(52vh, 320px);
+  overflow: visible;
+}
+
+/* ── Row 1: Asset chip + time buttons ───────────── */
+.topRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.assetChip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #152015;
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 20px;
+  padding: 5px 12px 5px 8px;
+  flex-shrink: 0;
+}
+
+.chipFlags {
+  font-size: 16px;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.chipPair {
+  font-size: 12px;
+  font-weight: 700;
+  color: #e2e8f0;
+  letter-spacing: 0.02em;
+}
+
+.otcTag {
+  font-size: 9px;
+  font-weight: 700;
+  color: #00c853;
+  background: rgba(0, 200, 83, 0.12);
+  border-radius: 4px;
+  padding: 2px 5px;
+  letter-spacing: 0.04em;
+}
+
+.timesScroll {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  flex: 1;
+  scrollbar-width: none;
+}
+.timesScroll::-webkit-scrollbar { display: none; }
+
+.timeBtn {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #4a6a4a;
+  background: #152015;
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 20px;
+  padding: 5px 11px;
+  transition: all 0.15s;
+}
+.timeBtnActive {
+  background: #00c853;
+  color: #0a0d0a;
+  border-color: #00c853;
+}
+
+/* ── Row 2: Amount + payout + profit ────────────── */
+.midRow {
+  display: flex;
+  align-items: center;
+  background: #0f1a0f;
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.amountBox {
+  display: flex;
+  align-items: center;
+  flex: 1.5;
+  padding: 6px 4px;
+}
+
+.amtBtn {
+  width: 32px;
+  height: 32px;
+  background: #1a2a1a;
+  color: #7a9a7a;
+  border-radius: 8px;
+  font-size: 20px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+.amtBtn:active {
+  background: #00c853;
+  color: #0a0d0a;
+}
+
+.amtCenter {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px;
+}
+
+.amtCurrency {
+  font-size: 12px;
+  color: #4a6a4a;
+}
+.amtValue {
+  font-size: 20px;
+  font-weight: 800;
+  color: #f1f5f9;
+}
+
+.separator {
+  width: 1px;
+  height: 34px;
+  background: rgba(255,255,255,0.07);
+  flex-shrink: 0;
+}
+
+.payoutBox,
+.profitBox {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 8px;
+  gap: 2px;
+}
+
+.payoutPct {
+  font-size: 16px;
+  font-weight: 800;
+  color: #00c896;
+}
+.profitVal {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fbbf24;
+}
+.statLabel {
+  font-size: 9px;
+  color: #4a6a4a;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* ── Row 3: Trade buttons ───────────────────────── */
+.tradeRow {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  min-height: 56px;
+}
+
+.upBtn,
+.downBtn,
+.aiBtn {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 12px;
+  padding: 8px 4px 10px;
+  overflow: visible;
+  transition: opacity 0.15s, transform 0.1s;
+}
+.upBtn:active,
+.downBtn:active,
+.aiBtn:active {
+  opacity: 0.85;
+  transform: scale(0.97);
+}
+
+.upBtn   { background: linear-gradient(135deg, #007a33, #00c853); }
+.downBtn { background: linear-gradient(135deg, #b91c1c, #ef4444); }
+.aiBtn   { background: linear-gradient(135deg, #e53e00, #ff6600); flex: 1.15; }
+
+.tradeArrow {
+  font-size: 16px;
+  color: #fff;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.aiIcon {
+  font-size: 20px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.tradeLabel {
+  font-size: clamp(9px, 2.8vw, 11px);
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 2px;
+}
+
+.actionHint {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.1);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}

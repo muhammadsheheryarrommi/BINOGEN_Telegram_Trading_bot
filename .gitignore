@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.local
+.env.*.local
+backend/.env
+bot/.env
+frontend/.env
+dist/
+build/
+frontend/dist/

@@ -1,0 +1,45 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --bottom-nav-height: calc(56px + env(safe-area-inset-bottom, 0px));
+  --trade-panel-stack: calc(188px + var(--bottom-nav-height));
+
+  --bg-primary: #0a0d0a;
+  --bg-card: #0f1a0f;
+  --bg-card-2: #152015;
+  --color-accent: #00c853;
+  --color-accent-dim: rgba(0, 200, 83, 0.12);
+  --color-cta: #e53e00;
+  --color-cta-2: #ff6600;
+  --color-up: #00c853;
+  --color-down: #ef4444;
+  --border-color: rgba(255, 255, 255, 0.07);
+  --text-primary: #ffffff;
+  --text-secondary: #7a9a7a;
+  --text-dim: #4a6a4a;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  outline: none;
+  touch-action: manipulation;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}

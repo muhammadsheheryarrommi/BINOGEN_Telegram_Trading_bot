@@ -1,0 +1,116 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 16px 0;
+  background: #0a0d0a;
+  min-height: 100%;
+}
+
+.backBtn {
+  background: none;
+  color: #00c853;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 4px 0;
+  text-align: left;
+}
+
+.statusPill {
+  align-self: center;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.phaseNote {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #64748b;
+  text-align: center;
+  padding: 0 8px;
+}
+
+/* ── Avatar ────────────────────────────────────── */
+.avatarWrap {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0 4px;
+}
+
+.avatar {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #00c853;
+}
+
+.avatarPlaceholder {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  border: 3px solid #00c853;
+  background: #0d1a0d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.infoCard {
+  overflow: hidden;
+}
+
+/* ── Info rows ─────────────────────────────────── */
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+}
+
+.rowLabel { font-size: 13px; color: #7a9a7a; }
+.rowValue { font-size: 13px; color: #ffffff; }
+
+.divider { height: 1px; background: rgba(255, 255, 255, 0.05); }
+
+/* ── Contact ───────────────────────────────────── */
+.contactHint {
+  font-size: 13px;
+  color: #7a9a7a;
+  text-align: center;
+}
+
+.telegramLink { color: #00c853; text-decoration: none; }
+
+/* ── Sticky footer ─────────────────────────────── */
+.stickyFooter {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  margin-left: -16px;
+  margin-right: -16px;
+  padding: 10px 16px 16px;
+  background: linear-gradient(to top, #0a0d0a 70%, transparent);
+  z-index: 50;
+}
+
+.contactBtn {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #e53e00, #ff6600);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}

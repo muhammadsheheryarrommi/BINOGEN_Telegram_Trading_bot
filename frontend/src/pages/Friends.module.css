@@ -1,0 +1,129 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 0;
+  background: #0a0d0a;
+  min-height: 100%;
+}
+
+.infoBanner {
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-align: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.toast {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0a0d0a;
+  background: #00c853;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+
+.cardTight {
+  padding: 14px 16px;
+}
+
+.tableCaption {
+  font-size: 11px;
+  color: #64748b;
+  margin-bottom: 10px;
+  line-height: 1.35;
+}
+
+/* ── Reward table ──────────────────────────────── */
+.tableHeader {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.tableHeadLeft,
+.tableHeadRight {
+  font-size: 11px;
+  color: #7a9a7a;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tableRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+.tableRow:last-child { border-bottom: none; }
+
+.tableEvent  { font-size: 14px; color: #ffffff; }
+.tableReward { font-size: 14px; font-weight: 700; color: #00c853; }
+
+/* ── Tokens ────────────────────────────────────── */
+.cardLabel {
+  font-size: 12px;
+  color: #7a9a7a;
+  margin-bottom: 12px;
+}
+
+.tokensRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tokenCircle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #4a6a4a;
+}
+
+/* ── Friends list ──────────────────────────────── */
+.friendsHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.friendsTitle  { font-size: 14px; color: #ffffff; font-weight: 500; }
+.friendsEarned { font-size: 13px; color: #7a9a7a; }
+
+.emptyState {
+  text-align: center;
+  color: #4a6a4a;
+  font-size: 13px;
+  padding: 20px 0;
+}
+
+/* ── Sticky footer ─────────────────────────────── */
+.stickyFooter {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  margin-left: -16px;
+  margin-right: -16px;
+  padding: 10px 16px 16px;
+  background: linear-gradient(to top, #0a0d0a 70%, transparent);
+  z-index: 50;
+}
+
+.inviteBtn {
+  width: 100%;
+  padding: 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #e53e00, #ff6600);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
