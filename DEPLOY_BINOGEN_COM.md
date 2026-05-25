@@ -140,6 +140,8 @@ dig +short binogen.com
 
 ## Part F — nginx
 
+**Important:** Use the repo config as-is (HTTP only). Do **not** add `ssl_certificate` lines until after `certbot` runs.
+
 ```bash
 sudo apt update
 sudo apt install -y nginx
@@ -228,6 +230,7 @@ pm2 restart all
 | Mini App blank / API errors | Check nginx `/api/` proxy; `pm2 logs binogen-backend` |
 | CORS error in Telegram | `WEBAPP_URL` in `backend/.env` must match opened URL exactly |
 | SSL fails | DNS must point to this server before `certbot` |
+| `cannot load certificate ... fullchain.pem` | Remove SSL lines from nginx config; use HTTP-only file from repo, then run `certbot` |
 
 ---
 
