@@ -1,5 +1,7 @@
 BINOGEN Phase 2 Mini App
 
+**Production deploy (Contabo + https://binogen.com):** see [DEPLOY_BINOGEN_COM.md](./DEPLOY_BINOGEN_COM.md)
+
 This delivery is the Phase 2 foundation: a web interface that matches how the product will look and feel inside Telegram. You can review almost everything in a normal desktop browser without setting up a database or a backend server.
 
 What we built in Phase 2

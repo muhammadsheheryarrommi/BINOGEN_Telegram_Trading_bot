@@ -11,7 +11,7 @@ PORT=5000
 NODE_ENV=development
 MONGO_URI=mongodb://127.0.0.1:27017/binogen
 BOT_TOKEN=your_telegram_bot_token
-WEBAPP_URL=https://your-mini-app-url
+WEBAPP_URL=https://binogen.com
 ```
 
 ### Partner API (production)
@@ -52,8 +52,9 @@ Copy `frontend/.env.example` to `frontend/.env` if needed:
 
 ```env
 # Production API (when not using nginx /api proxy)
-# VITE_API_BASE_URL=https://api.yourdomain.com
-# VITE_WS_URL=wss://api.yourdomain.com/ws
+# Same-host production: leave VITE_* unset (see DEPLOY_BINOGEN_COM.md)
+# VITE_API_BASE_URL=https://api.binogen.com
+# VITE_WS_URL=wss://api.binogen.com/ws
 # VITE_AFFILIATE_REGISTRATION_URL=https://partner.example/register
 ```
 

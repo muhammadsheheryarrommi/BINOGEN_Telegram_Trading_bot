@@ -1,11 +1,15 @@
-# Deployment — Phase 3
+# Deployment — Phase 3 (BINOGEN)
+
+**Production domain:** `https://binogen.com`  
+**Full Contabo checklist:** see [DEPLOY_BINOGEN_COM.md](./DEPLOY_BINOGEN_COM.md)
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 18+ (20+ recommended)
 - MongoDB
-- Domain with HTTPS (required for Telegram Mini Apps)
-- Telegram bot token + Mini App URL configured in BotFather
+- Domain **binogen.com** with DNS A → server IP
+- HTTPS (required for Telegram Mini Apps)
+- Telegram bot token + Mini App URL in BotFather
 
 ## Build Frontend
 
@@ -15,13 +19,15 @@ npm install
 npm run build
 ```
 
-Output: `frontend/dist/` — serve via nginx or static host.
+Output: `frontend/dist/` — served by nginx at `https://binogen.com`.
 
-Set production env before build:
+**Same-host deploy (recommended):** leave `VITE_API_BASE_URL` and `VITE_WS_URL` unset. The app calls `/api` and `/ws` on the same domain.
+
+Only set these if API is on a **different** host:
 
 ```env
-VITE_API_BASE_URL=https://api.yourdomain.com
-VITE_WS_URL=wss://api.yourdomain.com/ws
+VITE_API_BASE_URL=https://api.binogen.com
+VITE_WS_URL=wss://api.binogen.com/ws
 ```
 
 ## Run Backend
@@ -30,7 +36,7 @@ VITE_WS_URL=wss://api.yourdomain.com/ws
 cd backend
 npm install
 cp .env.example .env
-# Edit .env — production MUST include Partner credentials
+# Edit .env — see DEPLOY_BINOGEN_COM.md
 npm start
 ```
 
@@ -41,75 +47,48 @@ From project root:
 ```bash
 pm2 start ecosystem.config.js
 pm2 save
+pm2 startup
 ```
 
 Processes:
 
-- `binogen-backend` — API + WebSocket on `PORT` (default 5000)
-- `binogen-bot` — Telegraf bot
+- `binogen-backend` — API + WebSocket on `PORT` (default 5000), `exec_mode: fork`
+- `binogen-bot` — Telegraf bot, `exec_mode: fork`
 
-## nginx Example
+## nginx
 
-```nginx
-# Mini App static files
-server {
-    listen 443 ssl;
-    server_name app.yourdomain.com;
+Copy the site config:
 
-    root /var/www/binogen/frontend/dist;
-    index index.html;
-
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-
-    location /api/ {
-        proxy_pass http://127.0.0.1:5000/;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-    }
-
-    location /ws {
-        proxy_pass http://127.0.0.1:5000/ws;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_read_timeout 86400;
-    }
-}
+```bash
+sudo cp deploy/nginx/binogen.com.conf /etc/nginx/sites-available/binogen
+sudo ln -sf /etc/nginx/sites-available/binogen /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d binogen.com -d www.binogen.com
 ```
 
-**WebSocket notes:**
-
-- Use `proxy_http_version 1.1` and `Upgrade` headers
-- Path must match `WS_PATH` (default `/ws`)
-- Long `proxy_read_timeout` avoids idle disconnects
+See `deploy/nginx/binogen.com.conf` for `/api/` and `/ws` proxy rules.
 
 ## CORS (production)
 
-Set in `backend/.env`:
+In `backend/.env` and `bot/.env`:
 
 ```env
-WEBAPP_URL=https://app.yourdomain.com
+WEBAPP_URL=https://binogen.com
 NODE_ENV=production
 ```
 
-Optional extra origins:
+Optional:
 
 ```env
-CORS_EXTRA_ORIGINS=https://staging.yourdomain.com
+CORS_EXTRA_ORIGINS=https://www.binogen.com
 ```
-
-Production does **not** allow open CORS (`origin: true`).
 
 ## Post-Deploy Checks
 
-1. `curl https://api.yourdomain.com/health` → `partnerMockMode: false` in production
+1. `curl -s https://binogen.com/api/health`
 2. Open Mini App from Telegram → onboarding succeeds
-3. Start a strategy session → WebSocket updates + Telegram notifications
-4. `pm2 logs binogen-backend` — structured JSON logs for sessions
+3. Start a strategy session → WebSocket + Telegram notifications
+4. `pm2 logs binogen-backend`
 
 ## Session Recovery After Restart
 

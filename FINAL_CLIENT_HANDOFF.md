@@ -38,7 +38,7 @@ You will see a small **“Demo API”** indicator in the app during test mode.
 Your technical team must add these items on the server (we do **not** store these in the code):
 
 1. **Telegram bot token** (from BotFather)
-2. **Mini App URL** (your HTTPS website address)
+2. **Mini App URL** — production: **`https://binogen.com`** (must match BotFather exactly)
 3. **Database** (MongoDB)
 4. **Partner API credentials** (email, password, referral ID, API URL from your broker partner program)
 
@@ -102,7 +102,8 @@ When sessions, notifications, and balances behave as expected with **your** cred
 |--------------|--------|
 | Simple overview of Phase 3 | [PHASE3_HANDOFF.md](./PHASE3_HANDOFF.md) |
 | How to set API keys | [API_SETUP.md](./API_SETUP.md) |
-| Server and hosting | [DEPLOYMENT.md](./DEPLOYMENT.md) |
+| Server and hosting (binogen.com) | [DEPLOY_BINOGEN_COM.md](./DEPLOY_BINOGEN_COM.md) |
+| Deployment reference | [DEPLOYMENT.md](./DEPLOYMENT.md) |
 | QA test steps | [TESTING_CHECKLIST.md](./TESTING_CHECKLIST.md) |
 | Technical delivery summary | [FINAL_DELIVERY_REPORT.md](./FINAL_DELIVERY_REPORT.md) |
 
