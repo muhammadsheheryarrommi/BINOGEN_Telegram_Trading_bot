@@ -113,6 +113,18 @@ const translations = {
     tradingEmptyCategory: 'Coming soon',
     deskFooterNote: 'Order routing activates when execution is enabled for your profile.',
     sessionStripTitle: 'Session timeline',
+    sessionLiveFeedTitle: 'Live session',
+    sessionLiveBadge: 'Live',
+    sessionStepProgress: 'Step',
+    sessionRunningPl: 'Running P/L',
+    sessionWinLoss: 'W/L',
+    sessionMartingaleActive: 'Martingale recovery — next leg {step}/{max}',
+    sessionCurrentPhase: 'Current phase',
+    sessionWaitingFirstTrade: 'Analyzing market — first trade pending…',
+    sessionTradeNumber: 'Trade {n}',
+    tradeResultWin: 'WIN',
+    tradeResultLoss: 'LOSS',
+    tradePending: 'PENDING',
     sessionDetailScan: 'Cross-pair coverage',
     sessionDetailUi: 'Desk activity',
     tradePanelPayout: 'Payout',
@@ -284,6 +296,18 @@ const translations = {
     tradingEmptyCategory: 'Bientôt disponible',
     deskFooterNote: 'Le routage des ordres s’active lorsque l’exécution est disponible pour votre profil.',
     sessionStripTitle: 'Chronologie de session',
+    sessionLiveFeedTitle: 'Session en direct',
+    sessionLiveBadge: 'En direct',
+    sessionStepProgress: 'Étape',
+    sessionRunningPl: 'P/L en cours',
+    sessionWinLoss: 'G/P',
+    sessionMartingaleActive: 'Récupération martingale — prochaine jambe {step}/{max}',
+    sessionCurrentPhase: 'Phase actuelle',
+    sessionWaitingFirstTrade: 'Analyse du marché — première opération en attente…',
+    sessionTradeNumber: 'Opération {n}',
+    tradeResultWin: 'GAIN',
+    tradeResultLoss: 'PERTE',
+    tradePending: 'EN ATTENTE',
     sessionDetailScan: 'Couverture multi-paires',
     sessionDetailUi: 'Activité du poste',
     tradePanelPayout: 'Payout',
@@ -359,9 +383,15 @@ export const getLanguage = () => {
   }
 };
 
-export const t = (key) => {
+export const t = (key, vars = {}) => {
   const lang = getLanguage();
-  return translations[lang]?.[key] ?? translations.en[key] ?? key;
+  let str = translations[lang]?.[key] ?? translations.en[key] ?? key;
+  if (vars && typeof vars === 'object') {
+    Object.entries(vars).forEach(([k, v]) => {
+      str = str.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+    });
+  }
+  return str;
 };
 
 export default translations;

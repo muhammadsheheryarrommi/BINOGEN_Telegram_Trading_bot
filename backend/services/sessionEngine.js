@@ -154,16 +154,10 @@ async function runSessionLoop(sessionId, telegramId) {
       maxSteps,
     });
 
-    await telegramNotify.notify(user, 'session_started', {
-      strategyId: strategy.id,
-      strategyName: strategy.id,
-    });
-
     session = await updateSession(session, { state: 'preparing' });
     await delay(400);
 
     session = await updateSession(session, { state: 'analyzing' });
-    await telegramNotify.notify(user, 'analysis_started');
     await delay(config.session.analyzeDelayMs);
 
     let stepIndex = 0;
@@ -188,11 +182,6 @@ async function runSessionLoop(sessionId, telegramId) {
       session = await updateSession(session, {
         state: 'signal_generated',
         currentStep: stepIndex + 1,
-      });
-
-      await telegramNotify.notify(user, 'signal_generated', {
-        pair: session.assetPair,
-        direction,
       });
 
       await delay(500);
@@ -234,11 +223,6 @@ async function runSessionLoop(sessionId, telegramId) {
         executedAt: new Date(),
       });
 
-      await telegramNotify.notify(user, 'trade_executed', {
-        pair: session.assetPair,
-        amount,
-      });
-
       session = await updateSession(session, { state: 'waiting_result', trades: session.trades });
       await delay(config.session.mockTradeDelayMs);
 
@@ -255,7 +239,6 @@ async function runSessionLoop(sessionId, telegramId) {
           summary: session.summary,
           trades: session.trades,
         });
-        await telegramNotify.notify(user, 'win', { profit: tradeResult.profit });
         break;
       }
 
@@ -266,8 +249,6 @@ async function runSessionLoop(sessionId, telegramId) {
         summary: session.summary,
         trades: session.trades,
       });
-      await telegramNotify.notify(user, 'loss', { amount: tradeResult.profit });
-
       stepIndex += 1;
 
       const afterLoss = shouldStopSession(sessionProfit, strategy.targetProfit, stepIndex, maxSteps);
@@ -275,10 +256,6 @@ async function runSessionLoop(sessionId, telegramId) {
 
       if (stepIndex < maxSteps) {
         session = await updateSession(session, { state: 'martingale' });
-        await telegramNotify.notify(user, 'martingale', {
-          step: stepIndex + 1,
-          maxSteps,
-        });
         await delay(600);
       }
     }
@@ -308,6 +285,10 @@ async function runSessionLoop(sessionId, telegramId) {
         summary: session.summary,
         error: err.message,
       });
+      const failedUser = await User.findOne({ telegramId });
+      if (failedUser) {
+        await telegramNotify.notify(failedUser, 'session_error', { message: err.message });
+      }
     }
   } finally {
     releaseLocks(telegramId, sessionId);

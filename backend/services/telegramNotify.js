@@ -17,6 +17,8 @@ const MESSAGES = {
     martingale: (step, max) => `<b>Recovery step</b>\nProgression ${step}/${max} — next leg scheduled.`,
     sessionCompleted: (summary) =>
       `<b>Session closed</b>\nTrades: ${summary.totalTrades}\nWins: ${summary.wins} · Losses: ${summary.losses}\nNet P/L: ${summary.netProfit >= 0 ? '+' : ''}$${summary.netProfit.toFixed(2)}`,
+    sessionError: (message) =>
+      `<b>Session interrupted</b>\n${message || 'Please open the app and start a new session.'}`,
   },
   fr: {
     sessionStarted: (strategy) => `<b>Session démarrée</b>\nStratégie : ${strategy}\nVotre poste prépare le flux.`,
@@ -28,6 +30,8 @@ const MESSAGES = {
     martingale: (step, max) => `<b>Étape de récupération</b>\nProgression ${step}/${max} — prochaine jambe planifiée.`,
     sessionCompleted: (summary) =>
       `<b>Session clôturée</b>\nOpérations : ${summary.totalTrades}\nGains : ${summary.wins} · Pertes : ${summary.losses}\nP/L net : ${summary.netProfit >= 0 ? '+' : ''}${summary.netProfit.toFixed(2)} $`,
+    sessionError: (message) =>
+      `<b>Session interrompue</b>\n${message || 'Ouvrez l’app et démarrez une nouvelle session.'}`,
   },
 };
 
@@ -63,30 +67,16 @@ async function notify(user, event, payload = {}) {
   const msg = MESSAGES[lang];
   let text = null;
 
+  // In-app WebSocket feed handles per-trade updates. Telegram is summary-only.
+  const telegramEvents = new Set(['session_completed', 'session_error']);
+  if (!telegramEvents.has(event)) return;
+
   switch (event) {
-    case 'session_started':
-      text = msg.sessionStarted(payload.strategyName || payload.strategyId);
-      break;
-    case 'analysis_started':
-      text = msg.analysisStarted();
-      break;
-    case 'signal_generated':
-      text = msg.signalGenerated(payload.pair || '—', payload.direction || 'call');
-      break;
-    case 'trade_executed':
-      text = msg.tradeExecuted(payload.pair || '—', payload.amount || 0);
-      break;
-    case 'win':
-      text = msg.tradeWin(payload.profit || 0);
-      break;
-    case 'loss':
-      text = msg.tradeLoss(payload.amount || 0);
-      break;
-    case 'martingale':
-      text = msg.martingale(payload.step || 1, payload.maxSteps || 1);
-      break;
     case 'session_completed':
       text = msg.sessionCompleted(payload.summary || { totalTrades: 0, wins: 0, losses: 0, netProfit: 0 });
+      break;
+    case 'session_error':
+      text = msg.sessionError(payload.message);
       break;
     default:
       return;

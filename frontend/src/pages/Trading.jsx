@@ -1,8 +1,8 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Card from '../components/Card';
 import TradePanel from '../components/TradePanel';
 import StrategyCard from '../components/StrategyCard';
-import SessionMessage from '../components/SessionMessage';
+import SessionLiveFeed from '../components/SessionLiveFeed';
 import SessionProgress from '../components/SessionProgress';
 import { useTrading, STRATEGY_LABELS } from '../context/TradingContext';
 import { useAuth } from '../context/AuthContext';
@@ -90,6 +90,15 @@ const Trading = () => {
   const [strategyToast, setStrategyToast] = useState(null);
   const toastTimerRef = useRef(null);
   const hasAffiliateFunding = Boolean(getAffiliateRegistrationBaseUrl());
+
+  const sessionIsLive =
+    activeSession && activeSession.state && !['completed', 'idle'].includes(activeSession.state);
+
+  useEffect(() => {
+    if (sessionIsLive) {
+      setTradingMode(true);
+    }
+  }, [sessionIsLive, activeSession?.id]);
 
   const isDemo = hasTelegram ? accountMode === 'demo' : practiceMode;
 
@@ -256,34 +265,13 @@ const Trading = () => {
         </div>
 
         <SessionProgress session={activeSession} />
+        <SessionLiveFeed session={activeSession} />
 
         <TradePanel
           asset={selectedAsset}
           onTrade={hasTelegram && partnerLinked ? handleManualTrade : undefined}
           disabled={sessionBusy}
         />
-
-        <div className={styles.sessionStrip}>
-          <p className={styles.sessionStripTitle}>{t('sessionStripTitle')}</p>
-          {activeSession?.trades?.length ? (
-            activeSession.trades.map((tr, i) => (
-              <SessionMessage
-                key={i}
-                type={tr.result === 'win' ? 'win' : tr.result === 'loss' ? 'loss' : 'executed'}
-                label={tr.result === 'win' ? t('tradeExecuted') : tr.result === 'loss' ? t('loss') : t('tradeExecuted')}
-                detail={`${tr.assetPair || ''} · $${tr.amount}`}
-                time=""
-              />
-            ))
-          ) : (
-            <SessionMessage
-              type="analysis"
-              label={t('analysisStarted')}
-              detail={t('sessionDetailScan')}
-              time=""
-            />
-          )}
-        </div>
 
         <p className={styles.footerNote}>{t('deskFooterNote')}</p>
       </div>
@@ -298,6 +286,7 @@ const Trading = () => {
       </div>
 
       <SessionProgress session={activeSession} />
+      <SessionLiveFeed session={activeSession} />
 
       {strategyToast && <div className={styles.floatingToast}>{strategyToast}</div>}
 
