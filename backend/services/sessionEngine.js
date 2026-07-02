@@ -1,5 +1,5 @@
 /**
- * Trading session lifecycle engine with martingale progression.
+ * Trading session lifecycle engine — Phase 4 multi-trade + martingale per trade.
  */
 
 const TradingSession = require('../models/TradingSession');
@@ -12,12 +12,15 @@ const {
 } = require('../config/strategies');
 const { config } = require('../config/env');
 const partnerApi = require('./partnerApiService');
-const telegramNotify = require('./telegramNotify');
+const walletService = require('./walletService');
+const automationService = require('./automationService');
+const rewardProcessingEngine = require('./rewardProcessingEngine');
 const wsHub = require('./wsHub');
 const logger = require('../utils/logger');
 
 const TERMINAL_STATES = ['completed', 'idle'];
 const ACTIVE_STATES = [
+  'starting',
   'preparing',
   'analyzing',
   'signal_generated',
@@ -28,9 +31,7 @@ const ACTIVE_STATES = [
   'martingale',
 ];
 
-/** In-memory locks: telegramId -> sessionId */
 const runningByUser = new Map();
-/** sessionId -> true while loop runs */
 const runningBySession = new Map();
 
 function delay(ms) {
@@ -47,6 +48,9 @@ function serializeSession(doc) {
     assetId: doc.assetId,
     assetPair: doc.assetPair,
     currentStep: doc.currentStep,
+    currentTradeRound: doc.currentTradeRound,
+    tradesPerSession: doc.tradesPerSession,
+    maxMartingalePerTrade: doc.maxMartingalePerTrade,
     maxSteps: doc.maxSteps,
     sessionProfit: doc.sessionProfit,
     targetProfit: doc.targetProfit,
@@ -82,16 +86,6 @@ async function completeSession(session, { sessionProfit, summary, error = null }
   if (error) patch.error = error;
   if (patch.summary) patch.summary.netProfit = patch.sessionProfit;
   return updateSession(session, patch);
-}
-
-async function deductTokens(user, amount) {
-  const fresh = await User.findOne({ telegramId: user.telegramId });
-  if (!fresh || fresh.tokenBalance < amount) {
-    throw new Error('Insufficient tokens for this strategy');
-  }
-  fresh.tokenBalance -= amount;
-  await fresh.save();
-  return fresh;
 }
 
 async function syncBalance(user) {
@@ -145,118 +139,139 @@ async function runSessionLoop(sessionId, telegramId) {
     const strategy = getStrategy(session.strategyId);
     if (!strategy) throw new Error('Invalid strategy');
 
-    const maxSteps = Math.min(strategy.maxSteps, strategy.steps.length, MAX_LOOP_STEPS);
-
     logger.info('session', 'Loop started', {
       sessionId,
       telegramId,
       strategyId: strategy.id,
-      maxSteps,
+      tradesPerSession: strategy.tradesPerSession,
+    });
+
+    await automationService.send('session_started', telegramId, {
+      plan: strategy.name || strategy.id,
+      sessionId,
     });
 
     session = await updateSession(session, { state: 'preparing' });
     await delay(400);
-
     session = await updateSession(session, { state: 'analyzing' });
     await delay(config.session.analyzeDelayMs);
 
-    let stepIndex = 0;
     let sessionProfit = session.sessionProfit || 0;
-    let loopGuard = 0;
+    let tradeRound = 0;
+    let globalStep = 0;
 
-    while (loopGuard < MAX_LOOP_STEPS) {
-      loopGuard += 1;
+    while (tradeRound < strategy.tradesPerSession && globalStep < MAX_LOOP_STEPS) {
+      const stopBefore = shouldStopSession(
+        sessionProfit,
+        strategy.targetProfit,
+        tradeRound,
+        strategy.tradesPerSession
+      );
+      if (stopBefore.stop && tradeRound > 0) break;
 
-      const stopCheck = shouldStopSession(sessionProfit, strategy.targetProfit, stepIndex, maxSteps);
-      if (stopCheck.stop && stepIndex > 0) break;
-      if (stepIndex >= maxSteps) break;
+      let martingaleStep = 0;
+      let roundWon = false;
 
-      const amount = computeStepAmount(strategy, stepIndex);
-      if (amount == null) {
-        logger.error('session', 'Invalid step amount', { sessionId, stepIndex });
-        break;
-      }
+      while (martingaleStep <= strategy.maxMartingalePerTrade && globalStep < MAX_LOOP_STEPS) {
+        globalStep += 1;
+        const amount = computeStepAmount(strategy, martingaleStep);
+        if (amount == null) break;
 
-      const direction = pickDirection();
+        const direction = pickDirection();
 
-      session = await updateSession(session, {
-        state: 'signal_generated',
-        currentStep: stepIndex + 1,
-      });
+        session = await updateSession(session, {
+          state: 'signal_generated',
+          currentStep: globalStep,
+          currentTradeRound: tradeRound + 1,
+        });
 
-      await delay(500);
-      session = await updateSession(session, { state: 'executing' });
+        await delay(400);
+        session = await updateSession(session, { state: 'executing' });
 
-      let tradeResult;
-      try {
-        tradeResult = await partnerApi.executeTrade({
-          user,
-          userId: user.partnerUserId,
-          assetId: session.assetId,
-          assetSymbol: session.assetPair || session.assetId,
+        let tradeResult;
+        try {
+          tradeResult = await partnerApi.executeTrade({
+            user,
+            userId: user.partnerUserId,
+            assetId: session.assetId,
+            assetSymbol: session.assetPair || session.assetId,
+            direction,
+            amount,
+            durationSec: 60,
+            mode: session.accountMode,
+          });
+        } catch (tradeErr) {
+          logger.error('session', 'Trade execution failed', { sessionId, err: tradeErr.message });
+          throw tradeErr;
+        }
+
+        if (!tradeResult?.result) {
+          throw new Error('Invalid trade response from partner API');
+        }
+
+        session.trades.push({
+          step: globalStep,
+          tradeRound: tradeRound + 1,
+          martingaleStep: martingaleStep + 1,
           direction,
           amount,
-          durationSec: 60,
-          mode: session.accountMode,
+          assetId: session.assetId,
+          assetPair: session.assetPair,
+          result: tradeResult.result,
+          profit: tradeResult.profit ?? 0,
+          externalTradeId: tradeResult.tradeId,
+          executedAt: new Date(),
         });
-      } catch (tradeErr) {
-        logger.error('session', 'Trade execution failed', {
-          sessionId,
-          err: tradeErr.message,
-        });
-        throw tradeErr;
-      }
 
-      if (!tradeResult?.result) {
-        throw new Error('Invalid trade response from partner API');
-      }
+        session = await updateSession(session, { state: 'waiting_result', trades: session.trades });
+        await delay(config.session.mockTradeDelayMs);
 
-      session.trades.push({
-        step: stepIndex + 1,
-        direction,
-        amount,
-        assetId: session.assetId,
-        assetPair: session.assetPair,
-        result: tradeResult.result,
-        profit: tradeResult.profit ?? 0,
-        externalTradeId: tradeResult.tradeId,
-        executedAt: new Date(),
-      });
+        const won = tradeResult.result === 'win';
+        sessionProfit += Number(tradeResult.profit) || 0;
+        session.summary.totalTrades = (session.summary.totalTrades || 0) + 1;
 
-      session = await updateSession(session, { state: 'waiting_result', trades: session.trades });
-      await delay(config.session.mockTradeDelayMs);
+        if (won) {
+          session.summary.wins = (session.summary.wins || 0) + 1;
+          session = await updateSession(session, {
+            state: 'win',
+            sessionProfit,
+            summary: session.summary,
+            trades: session.trades,
+          });
+          roundWon = true;
+          break;
+        }
 
-      const won = tradeResult.result === 'win';
-      sessionProfit += Number(tradeResult.profit) || 0;
-
-      session.summary.totalTrades = (session.summary.totalTrades || 0) + 1;
-
-      if (won) {
-        session.summary.wins = (session.summary.wins || 0) + 1;
+        session.summary.losses = (session.summary.losses || 0) + 1;
         session = await updateSession(session, {
-          state: 'win',
+          state: 'loss',
           sessionProfit,
           summary: session.summary,
           trades: session.trades,
         });
-        break;
+
+        martingaleStep += 1;
+        if (martingaleStep <= strategy.maxMartingalePerTrade) {
+          session = await updateSession(session, { state: 'martingale' });
+          await automationService.send('martingale_triggered', telegramId, {
+            step: martingaleStep,
+            max: strategy.maxMartingalePerTrade,
+            sessionId,
+          });
+          await delay(600);
+        }
       }
 
-      session.summary.losses = (session.summary.losses || 0) + 1;
-      session = await updateSession(session, {
-        state: 'loss',
+      tradeRound += 1;
+
+      const stopAfter = shouldStopSession(
         sessionProfit,
-        summary: session.summary,
-        trades: session.trades,
-      });
-      stepIndex += 1;
-
-      const afterLoss = shouldStopSession(sessionProfit, strategy.targetProfit, stepIndex, maxSteps);
-      if (afterLoss.stop) break;
-
-      if (stepIndex < maxSteps) {
-        session = await updateSession(session, { state: 'martingale' });
-        await delay(600);
+        strategy.targetProfit,
+        tradeRound,
+        strategy.tradesPerSession
+      );
+      if (stopAfter.stop || roundWon) {
+        if (stopAfter.reason === 'target_profit') break;
       }
     }
 
@@ -266,6 +281,11 @@ async function runSessionLoop(sessionId, telegramId) {
       summary: session.summary,
     });
 
+    await User.findOneAndUpdate(
+      { telegramId },
+      { lastTradeAt: new Date(), lastActiveAt: new Date() }
+    );
+
     logger.info('session', 'Loop completed', {
       sessionId,
       telegramId,
@@ -273,7 +293,16 @@ async function runSessionLoop(sessionId, telegramId) {
       trades: session.summary?.totalTrades,
     });
 
-    await telegramNotify.notify(user, 'session_completed', { summary: session.summary });
+    await automationService.send('session_completed', telegramId, {
+      summary: session.summary,
+      sessionId,
+    });
+    await automationService.send('session_summary', telegramId, {
+      summary: session.summary,
+      sessionId,
+    });
+
+    await rewardProcessingEngine.onSessionCompleted(telegramId);
     await syncBalance(user);
   } catch (err) {
     logger.error('session', 'Loop error', { sessionId, telegramId, err: err.message });
@@ -287,7 +316,7 @@ async function runSessionLoop(sessionId, telegramId) {
       });
       const failedUser = await User.findOne({ telegramId });
       if (failedUser) {
-        await telegramNotify.notify(failedUser, 'session_error', { message: err.message });
+        await automationService.send('session_error', telegramId, { message: err.message });
       }
     }
   } finally {
@@ -317,17 +346,26 @@ async function recoverStaleSessions() {
     releaseLocks(s.telegramId, s._id.toString());
   }
 
-  // Clear in-memory locks on startup
   runningByUser.clear();
   runningBySession.clear();
-
   return stale.length;
+}
+
+async function validateSessionStart(telegramId, strategyId) {
+  const strategy = getStrategy(strategyId);
+  if (!strategy) {
+    const err = new Error('Unknown strategy');
+    err.code = 'INVALID_STRATEGY';
+    throw err;
+  }
+  const validation = await walletService.validateSessionTokens(telegramId, strategy.tokenCost);
+  return { strategy, validation };
 }
 
 async function startSession(telegramId, { strategyId, assetId, assetPair, accountMode }) {
   if (runningByUser.has(telegramId)) {
     const err = new Error('A session is already in progress');
-    err.code = 'SESSION_BUSY';
+    err.code = 'SESSION_ALREADY_ACTIVE';
     throw err;
   }
 
@@ -337,7 +375,7 @@ async function startSession(telegramId, { strategyId, assetId, assetPair, accoun
   });
   if (active) {
     const err = new Error('A session is already in progress');
-    err.code = 'SESSION_BUSY';
+    err.code = 'SESSION_ALREADY_ACTIVE';
     throw err;
   }
 
@@ -347,32 +385,59 @@ async function startSession(telegramId, { strategyId, assetId, assetPair, accoun
     throw new Error('Complete partner onboarding before starting a session');
   }
 
-  const strategy = getStrategy(strategyId);
-  if (!strategy) throw new Error('Unknown strategy');
-
-  if (user.tokenBalance < strategy.tokenCost) {
-    throw new Error('Insufficient tokens');
+  const { strategy, validation } = await validateSessionStart(telegramId, strategyId);
+  if (!validation.sufficient) {
+    const err = new Error('Insufficient tokens');
+    err.code = 'INSUFFICIENT_TOKENS';
+    err.details = validation;
+    throw err;
   }
 
-  await deductTokens(user, strategy.tokenCost);
-
-  const session = await TradingSession.create({
+  const baseSession = {
     telegramId,
     strategyId: strategy.id,
-    state: 'preparing',
+    state: 'starting',
     accountMode: accountMode || user.accountMode || 'demo',
     assetId,
     assetPair: assetPair || assetId,
     currentStep: 0,
-    maxSteps: Math.min(strategy.maxSteps, MAX_LOOP_STEPS),
+    currentTradeRound: 0,
+    tradesPerSession: strategy.tradesPerSession,
+    maxMartingalePerTrade: strategy.maxMartingalePerTrade,
+    maxSteps: strategy.tradesPerSession * (strategy.maxMartingalePerTrade + 1),
     targetProfit: strategy.targetProfit,
     tokenCost: strategy.tokenCost,
     trades: [],
     summary: { totalTrades: 0, wins: 0, losses: 0, netProfit: 0 },
-  });
+  };
+
+  let session;
+  try {
+    session = await TradingSession.create(baseSession);
+  } catch (err) {
+    if (err?.code === 11000) {
+      const sessionBusyErr = new Error('A session is already in progress');
+      sessionBusyErr.code = 'SESSION_ALREADY_ACTIVE';
+      throw sessionBusyErr;
+    }
+    throw err;
+  }
 
   const sessionId = session._id.toString();
   runningByUser.set(telegramId, sessionId);
+
+  try {
+    await walletService.deductTokens(telegramId, strategy.tokenCost, {
+      reason: `Session start: ${strategy.name || strategy.id}`,
+      referenceId: sessionId,
+      metadata: { strategyId: strategy.id },
+    });
+    session = await updateSession(session, { state: 'preparing' });
+  } catch (err) {
+    releaseLocks(telegramId, sessionId);
+    await TradingSession.findByIdAndDelete(sessionId).catch(() => null);
+    throw err;
+  }
 
   logger.info('session', 'Session created', { sessionId, telegramId, strategyId: strategy.id });
 
@@ -402,6 +467,7 @@ async function getSessionHistory(telegramId, limit = 10) {
 
 module.exports = {
   startSession,
+  validateSessionStart,
   getActiveSession,
   getSessionHistory,
   serializeSession,

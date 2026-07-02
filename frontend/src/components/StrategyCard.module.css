@@ -34,19 +34,34 @@
   margin: 0;
 }
 
+.planMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.planMeta .cost {
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+.balanceHint {
+  margin: 0;
+  font-size: 11px;
+  color: #34d399;
+}
+
+.insufficient {
+  color: #f87171;
+}
+
 .footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-top: 4px;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.tokenCost {
-  font-size: 13px;
-  color: #fbbf24;
-  font-weight: 600;
 }
 
 .startBtn {

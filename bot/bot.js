@@ -3,6 +3,8 @@ const { Telegraf, Markup } = require('telegraf');
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const WEBAPP_URL = process.env.WEBAPP_URL;
+const BOT_USERNAME = (process.env.BOT_USERNAME || '').trim().replace('@', '');
+const MINI_APP_SHORT_NAME = (process.env.MINI_APP_SHORT_NAME || '').trim();
 const PROXY_URL = process.env.PROXY_URL;
 const AFFILIATE_REGISTRATION_URL = (process.env.AFFILIATE_REGISTRATION_URL || '').trim();
 
@@ -87,6 +89,9 @@ const MESSAGES = {
       'Complete registration on our partner site to deposit and continue onboarding. ' +
       'Your Telegram ID is added to the link for tracking.',
     registerBtn: 'Open registration and deposits',
+    referralWelcome: (code) =>
+      `<b>Referral active</b>\n\nCode <code>${escapeHtml(code)}</code> was applied. ` +
+      'Open the app to complete signup and link your account.',
   },
   fr: {
     welcome: (name) =>
@@ -119,19 +124,36 @@ const MESSAGES = {
       'Finalisez l’inscription sur le site partenaire pour déposer et poursuivre l’onboarding. ' +
       'Votre ID Telegram est ajouté au lien pour le suivi.',
     registerBtn: 'Inscription et dépôts',
+    referralWelcome: (code) =>
+      `<b>Parrainage actif</b>\n\nLe code <code>${escapeHtml(code)}</code> a été appliqué. ` +
+      'Ouvrez l’app pour finaliser l’inscription et lier votre compte.',
   },
 };
+
+function buildWebAppOpenUrl(referralCode) {
+  const code = String(referralCode || '').trim();
+  if (code && BOT_USERNAME && MINI_APP_SHORT_NAME) {
+    return `https://t.me/${BOT_USERNAME}/${MINI_APP_SHORT_NAME}?startapp=${encodeURIComponent(code)}`;
+  }
+  return WEBAPP_URL;
+}
 
 function registerHandlers(bot) {
   bot.start(async (ctx) => {
     const lang = getLang(ctx);
     const msg = MESSAGES[lang];
     const firstName = ctx.from?.first_name || 'Trader';
+    const referralCode = (ctx.startPayload || '').trim();
+    const appUrl = buildWebAppOpenUrl(referralCode);
 
     await ctx.reply(msg.welcome(firstName), {
       parse_mode: 'HTML',
-      ...Markup.inlineKeyboard([[Markup.button.webApp(msg.openApp, WEBAPP_URL)]]),
+      ...Markup.inlineKeyboard([[Markup.button.webApp(msg.openApp, appUrl)]]),
     });
+
+    if (referralCode) {
+      await ctx.reply(msg.referralWelcome(referralCode), { parse_mode: 'HTML' });
+    }
 
     await new Promise((r) => setTimeout(r, 700));
     await ctx.reply(msg.onboard1, { parse_mode: 'HTML' });
@@ -139,7 +161,7 @@ function registerHandlers(bot) {
     await new Promise((r) => setTimeout(r, 550));
     await ctx.reply(msg.onboard2, {
       parse_mode: 'HTML',
-      ...Markup.inlineKeyboard([[Markup.button.webApp(msg.openAppBtn, WEBAPP_URL)]]),
+      ...Markup.inlineKeyboard([[Markup.button.webApp(msg.openAppBtn, appUrl)]]),
     });
 
     const regUrl = buildAffiliateRegistrationUrl(ctx.from?.id, ctx.from?.username);

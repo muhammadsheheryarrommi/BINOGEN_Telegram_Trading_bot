@@ -1,5 +1,6 @@
 import React from 'react';
 import Card from '../components/Card';
+import TokenDashboard from '../components/TokenDashboard';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../i18n';
 import styles from './Profile.module.css';
@@ -55,6 +56,9 @@ const Profile = ({ onBack }) => {
           <span className={styles.rowValue}>{t('profileAccountTelegram')}</span>
         </div>
       </Card>
+
+      <h2 className={styles.sectionTitle}>{t('tokenDashboardTitle')}</h2>
+      <TokenDashboard />
 
       <p className={styles.phaseNote}>{t('profileTelegramAuthNote')}</p>
 

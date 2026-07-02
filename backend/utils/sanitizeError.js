@@ -8,6 +8,7 @@ const SAFE_CLIENT_MESSAGES = {
   PARTNER_ERROR: 'Trading service temporarily unavailable. Please try again.',
   TIMEOUT: 'Request timed out. Please try again.',
   SESSION_BUSY: 'A session is already in progress.',
+  SESSION_ALREADY_ACTIVE: 'A session is already in progress.',
   SESSION_INVALID: 'Unable to start session. Check your account and try again.',
 };
 

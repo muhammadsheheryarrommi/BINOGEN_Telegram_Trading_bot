@@ -80,4 +80,54 @@ export const getTradingStatus = async () => {
   return response.data;
 };
 
+export const getWallet = async () => {
+  const response = await api.get('/wallet', { headers: telegramHeaders() });
+  return response.data;
+};
+
+export const getWalletTransactions = async (limit = 20) => {
+  const response = await api.get('/wallet/transactions', {
+    headers: telegramHeaders(),
+    params: { limit },
+  });
+  return response.data;
+};
+
+export const getReferrals = async () => {
+  const response = await api.get('/referrals', { headers: telegramHeaders() });
+  return response.data;
+};
+
+export const validateReferralCode = async (referralCode) => {
+  const response = await api.post('/referrals/validate', { referralCode }, { headers: telegramHeaders() });
+  return response.data;
+};
+
+export const getDashboardSummary = async () => {
+  const response = await api.get('/dashboard/summary', { headers: telegramHeaders() });
+  return response.data;
+};
+
+export const validateSessionTokens = async (strategyId) => {
+  const response = await api.get('/session/validate', {
+    headers: telegramHeaders(),
+    params: { strategyId },
+  });
+  return response.data;
+};
+
+export const requestDepositReward = async (depositUsd, notes = '') => {
+  const response = await api.post(
+    '/rewards/deposits/request',
+    { depositUsd, notes },
+    { headers: telegramHeaders() }
+  );
+  return response.data;
+};
+
+export const getDepositRewards = async () => {
+  const response = await api.get('/rewards/deposits', { headers: telegramHeaders() });
+  return response.data;
+};
+
 export default api;

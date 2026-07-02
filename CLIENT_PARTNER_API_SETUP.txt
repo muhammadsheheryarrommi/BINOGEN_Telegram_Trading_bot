@@ -1,0 +1,249 @@
+BINOGEN TELEGRAM MINI APP
+CLIENT GUIDE: HOW TO ADD PARTNER API CREDENTIALS
+
+This document explains how to connect your live Partner API so the app stops
+using demo mode and uses real trading integration.
+
+Website: https://binogenbot.com
+Server IP: 5.189.152.170
+
+----------------------------------------------------------------------
+WHAT YOU NEED FROM YOUR PARTNER ACCOUNT
+----------------------------------------------------------------------
+
+Ask your Partner program manager or check your partner dashboard for:
+
+1. Partner email (POCKET_EMAIL)
+   Example format: partner@yourcompany.com
+
+2. Partner API password (POCKET_API_PASSWORD)
+   This is the API password for partner login, not your website login
+   unless they are the same.
+
+3. Partner referral ID (POCKET_REF_ID)
+   This links new users registered through the Mini App to your partner
+   account. Your partner panel may call this referral UID or similar.
+
+4. Server IP whitelist
+   You must whitelist this server IP in your partner account settings:
+   5.189.152.170
+
+Without the IP whitelist, API calls from the server may be blocked even
+if the email and password are correct.
+
+----------------------------------------------------------------------
+CURRENT STATUS (BEFORE YOU ADD CREDENTIALS)
+----------------------------------------------------------------------
+
+The live site is running in DEMO MODE until real credentials are added.
+In demo mode:
+- Users can test the app and sessions
+- Trades are simulated, not sent to the real partner API
+- The app may show a demo or mock mode message
+
+This is normal for testing. Demo mode is removed when you add real
+credentials and restart the server.
+
+----------------------------------------------------------------------
+STEP 1: LOG IN TO YOUR SERVER
+----------------------------------------------------------------------
+
+Use SSH from your computer:
+
+ssh root@5.189.152.170
+
+Enter the server password when prompted.
+Password :MyServer@12345!
+
+
+If you do not have the password, reset it from your Contabo control panel
+or contact whoever manages the server.
+
+----------------------------------------------------------------------
+STEP 2: OPEN THE BACKEND ENVIRONMENT FILE
+----------------------------------------------------------------------
+
+Run:
+
+nano /var/www/binogen/backend/.env
+
+This file stores secret settings. Do not share it publicly.
+
+----------------------------------------------------------------------
+STEP 3: ADD OR UPDATE THESE LINES
+----------------------------------------------------------------------
+
+Find these lines and fill in your real values:
+
+POCKET_EMAIL=your_partner_email_here
+POCKET_API_PASSWORD=your_partner_api_password_here
+POCKET_REF_ID=your_partner_referral_id_here
+
+Example (replace with your real data):
+
+POCKET_EMAIL=partner@example.com
+POCKET_API_PASSWORD=MySecureApiPassword123
+POCKET_REF_ID=abc123referraluid
+
+Also confirm these lines are correct:
+
+NODE_ENV=production
+WEBAPP_URL=https://binogenbot.com
+MONGO_URI=mongodb://127.0.0.1:27017/binogen
+BOT_TOKEN=your_telegram_bot_token
+
+----------------------------------------------------------------------
+STEP 4: TURN OFF DEMO MODE IN PRODUCTION
+----------------------------------------------------------------------
+
+While testing, the server may have this line enabled:
+
+ALLOW_PARTNER_MOCK_IN_PRODUCTION=true
+
+After you add real POCKET_EMAIL and POCKET_API_PASSWORD, you must remove
+demo mode for live users.
+
+Do ONE of the following:
+
+Option A: Delete this line completely:
+ALLOW_PARTNER_MOCK_IN_PRODUCTION=true
+
+Option B: Change it to:
+ALLOW_PARTNER_MOCK_IN_PRODUCTION=false
+
+Also make sure this line is NOT set to true:
+PARTNER_MOCK_MODE=true
+
+If PARTNER_MOCK_MODE exists, remove it or set it to false.
+
+----------------------------------------------------------------------
+STEP 5: SAVE THE FILE
+----------------------------------------------------------------------
+
+In nano editor:
+Press Ctrl+O then Enter to save
+Press Ctrl+X to exit
+
+----------------------------------------------------------------------
+STEP 6: RESTART THE APPLICATION
+----------------------------------------------------------------------
+
+Run:
+
+cd /var/www/binogen
+pm2 restart all --update-env
+
+Wait about 10 seconds, then check status:
+
+pm2 status
+
+Both processes should show "online":
+- binogen-backend
+- binogen-bot
+
+----------------------------------------------------------------------
+STEP 7: VERIFY LIVE API IS ACTIVE
+----------------------------------------------------------------------
+
+Run on the server:
+
+curl -s http://127.0.0.1:5000/health
+
+You should see JSON output. Look for:
+
+"partnerMockMode":false
+
+If partnerMockMode is true, credentials are missing or demo mode is still
+enabled. Go back to Step 3 and Step 4.
+
+You can also open in a browser:
+
+https://binogenbot.com
+
+Open the Mini App from Telegram. The demo mode banner should no longer
+appear if live mode is working.
+
+----------------------------------------------------------------------
+STEP 8: TEST WITH A REAL USER
+----------------------------------------------------------------------
+
+1. Open the bot in Telegram
+2. Open the Mini App
+3. Complete partner onboarding if prompted
+4. Start a small test session on demo account first if available
+5. Confirm balances and assets load without errors
+
+If anything fails, check server logs:
+
+pm2 logs binogen-backend --lines 50
+
+----------------------------------------------------------------------
+OPTIONAL SETTINGS (PHASE 4)
+----------------------------------------------------------------------
+
+These are not required for basic Partner API but recommended for full
+Phase 4 features:
+
+BOT_USERNAME=YourBotUsernameWithoutAtSymbol
+ADMIN_API_SECRET=choose_a_long_random_secret_string
+
+BOT_USERNAME is used for referral links.
+ADMIN_API_SECRET is used for admin deposit approval (internal use).
+
+Add them in the same file:
+/var/www/binogen/backend/.env
+
+Then run again:
+pm2 restart all --update-env
+
+----------------------------------------------------------------------
+SECURITY REMINDERS
+----------------------------------------------------------------------
+
+- Never commit .env files to GitHub or send them by email
+- Never share POCKET_API_PASSWORD in public chat
+- Only give server SSH access to trusted people
+- Keep BOT_TOKEN the same in backend/.env and bot/.env
+
+----------------------------------------------------------------------
+TROUBLESHOOTING
+----------------------------------------------------------------------
+
+Problem: Server will not start after adding credentials
+Fix: Check POCKET_EMAIL and POCKET_API_PASSWORD have no extra spaces.
+     Check quotes are not used around values in .env file.
+
+Problem: API returns unauthorized or connection errors
+Fix: Confirm IP 5.189.152.170 is whitelisted in partner panel.
+     Confirm password is the API password, not a different login.
+
+Problem: App still shows demo mode
+Fix: Set ALLOW_PARTNER_MOCK_IN_PRODUCTION=false or remove it.
+     Restart with: pm2 restart all --update-env
+
+Problem: Telegram bot conflict error 409
+Fix: Do not run node bot.js manually. Only use PM2:
+     pm2 restart binogen-bot
+
+Problem: Mini App does not load
+Fix: Confirm WEBAPP_URL=https://binogenbot.com in both:
+     /var/www/binogen/backend/.env
+     /var/www/binogen/bot/.env
+     And the same URL is set in BotFather for the Mini App.
+
+----------------------------------------------------------------------
+SUPPORT CHECKLIST FOR YOUR TEAM
+----------------------------------------------------------------------
+
+Before contacting support, please confirm all of the following:
+
+- POCKET_EMAIL is set
+- POCKET_API_PASSWORD is set
+- POCKET_REF_ID is set
+- Server IP 5.189.152.170 is whitelisted
+- ALLOW_PARTNER_MOCK_IN_PRODUCTION is removed or false
+- pm2 restart all --update-env was run
+- curl health shows partnerMockMode false
+
+----------------------------------------------------------------------
+END OF DOCUMENT

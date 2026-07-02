@@ -27,7 +27,9 @@ function loadConfig() {
     nodeEnv,
     mongoUri: process.env.MONGO_URI || '',
     botToken: process.env.BOT_TOKEN || '',
+    botUsername: (process.env.BOT_USERNAME || '').trim().replace('@', ''),
     webappUrl: process.env.WEBAPP_URL || '',
+    adminApiSecret: process.env.ADMIN_API_SECRET || '',
     telegramInitMaxAgeSec: parseInt(process.env.TELEGRAM_INIT_MAX_AGE_SEC || '86400', 10),
     partner: {
       email: process.env.POCKET_EMAIL?.trim() || '',
@@ -54,6 +56,17 @@ function loadConfig() {
     },
     notifications: {
       enabled: parseBool(process.env.TELEGRAM_NOTIFY_ENABLED, true),
+    },
+    automation: {
+      enabled: parseBool(process.env.AUTOMATION_SCHEDULER_ENABLED, true),
+      inactiveDays: parseInt(process.env.AUTOMATION_INACTIVE_DAYS || '7', 10),
+      noTradeDays: parseInt(process.env.AUTOMATION_NO_TRADE_DAYS || '3', 10),
+      lowTokenThreshold: parseInt(process.env.AUTOMATION_LOW_TOKEN_THRESHOLD || '5', 10),
+      referralRewardTokens: parseInt(process.env.REFERRAL_REWARD_TOKENS || '80', 10),
+      cronInactive: process.env.AUTOMATION_CRON_INACTIVE || '0 10 * * *',
+      cronNoTrade: process.env.AUTOMATION_CRON_NO_TRADE || '0 11 * * *',
+      cronLowBalance: process.env.AUTOMATION_CRON_LOW_BALANCE || '0 */6 * * *',
+      cronRewards: process.env.AUTOMATION_CRON_REWARDS || '*/15 * * * *',
     },
   };
 }

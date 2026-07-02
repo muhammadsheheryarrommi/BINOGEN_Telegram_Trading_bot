@@ -35,6 +35,18 @@ function broadcastBalance(telegramId, balance) {
   broadcast(telegramId, 'balance_update', balance);
 }
 
+function broadcastToken(telegramId, wallet) {
+  broadcast(telegramId, 'token_update', wallet);
+}
+
+function broadcastReward(telegramId, reward) {
+  broadcast(telegramId, 'reward_granted', reward);
+}
+
+function broadcastReferral(telegramId, referral) {
+  broadcast(telegramId, 'referral_added', referral);
+}
+
 function detachClient(telegramId, ws) {
   const key = String(telegramId);
   const set = clientsByTelegramId.get(key);
@@ -141,4 +153,7 @@ module.exports = {
   broadcast,
   broadcastSession,
   broadcastBalance,
+  broadcastToken,
+  broadcastReward,
+  broadcastReferral,
 };

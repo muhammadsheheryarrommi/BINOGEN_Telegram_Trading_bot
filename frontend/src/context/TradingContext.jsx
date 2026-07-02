@@ -15,9 +15,14 @@ import { createTradingSocket } from '../services/ws';
 const TradingContext = createContext(null);
 
 export const STRATEGY_LABELS = {
-  conservative: { nameKey: 'strategyNameLow', descKey: 'strategyDescLow', risk: 'low' },
-  balanced: { nameKey: 'strategyNameMed', descKey: 'strategyDescMed', risk: 'medium' },
-  aggressive: { nameKey: 'strategyNameHigh', descKey: 'strategyDescHigh', risk: 'high' },
+  starter: { nameKey: 'planStarter', descKey: 'planStarterDesc', risk: 'low' },
+  explorer: { nameKey: 'planExplorer', descKey: 'planExplorerDesc', risk: 'low' },
+  balance: { nameKey: 'planBalance', descKey: 'planBalanceDesc', risk: 'medium' },
+  elite: { nameKey: 'planElite', descKey: 'planEliteDesc', risk: 'medium' },
+  titan: { nameKey: 'planTitan', descKey: 'planTitanDesc', risk: 'high' },
+  conservative: { nameKey: 'planStarter', descKey: 'planStarterDesc', risk: 'low' },
+  balanced: { nameKey: 'planExplorer', descKey: 'planExplorerDesc', risk: 'low' },
+  aggressive: { nameKey: 'planBalance', descKey: 'planBalanceDesc', risk: 'medium' },
 };
 
 const isSessionActive = (session) =>
@@ -117,6 +122,19 @@ export const TradingProvider = ({ children }) => {
             realBalance: data.realBalance ?? prev.realBalance,
           }));
         }
+        if (event === 'token_update') {
+          setUser((prev) => ({
+            ...prev,
+            tokenBalance: data.tokenBalance ?? prev.tokenBalance,
+            lifetimeTokensEarned: data.lifetimeTokensEarned ?? prev.lifetimeTokensEarned,
+            lifetimeTokensSpent: data.lifetimeTokensSpent ?? prev.lifetimeTokensSpent,
+            referralTokensEarned: data.referralTokensEarned ?? prev.referralTokensEarned,
+            depositTokensEarned: data.depositTokensEarned ?? prev.depositTokensEarned,
+          }));
+        }
+        if (event === 'reward_granted' || event === 'referral_added') {
+          window.dispatchEvent(new CustomEvent('binogen:referrals-updated', { detail: { event, data } }));
+        }
       },
       onError: () => {
         /* transient — socket will retry */
@@ -155,12 +173,6 @@ export const TradingProvider = ({ children }) => {
         accountMode: user?.accountMode || 'demo',
       });
       setActiveSession(res.session);
-      if (res.session?.tokenCost != null) {
-        setUser((prev) => ({
-          ...prev,
-          tokenBalance: Math.max(0, (prev.tokenBalance ?? 0) - res.session.tokenCost),
-        }));
-      }
       return res.session;
     } finally {
       setSessionStarting(false);

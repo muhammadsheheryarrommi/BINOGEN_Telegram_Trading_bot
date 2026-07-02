@@ -37,8 +37,41 @@ const startSession = async (req, res) => {
     return res.status(201).json({ success: true, session });
   } catch (err) {
     const status =
-      err.code === 'SESSION_BUSY' || /Insufficient|onboarding|Unknown/i.test(err.message) ? 400 : 500;
-    return res.status(status).json({ success: false, error: sanitizeForClient(err, err.message) });
+      err.code === 'SESSION_BUSY' ||
+      err.code === 'SESSION_ALREADY_ACTIVE' ||
+      err.code === 'INSUFFICIENT_TOKENS' ||
+      /Insufficient|onboarding|Unknown/i.test(err.message)
+        ? 400
+        : 500;
+    return res.status(status).json({
+      success: false,
+      error: sanitizeForClient(err, err.message),
+      details: err.details || null,
+    });
+  }
+};
+
+const validateSession = async (req, res, next) => {
+  try {
+    const telegramId = String(req.telegramUser.id);
+    const { strategyId } = req.query;
+    if (!strategyId) {
+      return res.status(400).json({ success: false, error: 'strategyId is required' });
+    }
+    const { strategy, validation } = await sessionEngine.validateSessionStart(telegramId, strategyId);
+    return res.status(200).json({
+      success: true,
+      strategy: {
+        id: strategy.id,
+        name: strategy.name,
+        tokenCost: strategy.tokenCost,
+        tradesPerSession: strategy.tradesPerSession,
+        maxMartingalePerTrade: strategy.maxMartingalePerTrade,
+      },
+      validation,
+    });
+  } catch (err) {
+    next(err);
   }
 };
 
@@ -69,4 +102,4 @@ const getSessionHistory = async (req, res, next) => {
   }
 };
 
-module.exports = { getStrategies, startSession, getActiveSession, getSessionHistory };
+module.exports = { getStrategies, startSession, validateSession, getActiveSession, getSessionHistory };

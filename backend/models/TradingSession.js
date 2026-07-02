@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const SESSION_STATES = [
   'idle',
+  'starting',
   'preparing',
   'analyzing',
   'signal_generated',
@@ -16,6 +17,8 @@ const SESSION_STATES = [
 const tradeLegSchema = new mongoose.Schema(
   {
     step: Number,
+    tradeRound: Number,
+    martingaleStep: Number,
     direction: { type: String, enum: ['call', 'put'], default: 'call' },
     amount: Number,
     assetId: String,
@@ -30,13 +33,16 @@ const tradeLegSchema = new mongoose.Schema(
 
 const tradingSessionSchema = new mongoose.Schema(
   {
-    telegramId: { type: String, required: true, index: true },
+    telegramId: { type: String, required: true },
     strategyId: { type: String, required: true },
     state: { type: String, enum: SESSION_STATES, default: 'idle' },
     accountMode: { type: String, enum: ['demo', 'real'], default: 'demo' },
     assetId: { type: String, default: null },
     assetPair: { type: String, default: null },
     currentStep: { type: Number, default: 0 },
+    currentTradeRound: { type: Number, default: 0 },
+    tradesPerSession: { type: Number, default: 1 },
+    maxMartingalePerTrade: { type: Number, default: 1 },
     maxSteps: { type: Number, default: 1 },
     sessionProfit: { type: Number, default: 0 },
     targetProfit: { type: Number, default: 0 },
@@ -58,6 +64,27 @@ tradingSessionSchema.index({ telegramId: 1, createdAt: -1 });
 tradingSessionSchema.index({ state: 1 });
 tradingSessionSchema.index({ telegramId: 1, state: 1 });
 tradingSessionSchema.index({ state: 1, updatedAt: 1 });
+tradingSessionSchema.index(
+  { telegramId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      state: {
+        $in: [
+          'starting',
+          'preparing',
+          'analyzing',
+          'signal_generated',
+          'executing',
+          'waiting_result',
+          'win',
+          'loss',
+          'martingale',
+        ],
+      },
+    },
+  }
+);
 
 module.exports = mongoose.model('TradingSession', tradingSessionSchema);
 module.exports.SESSION_STATES = SESSION_STATES;

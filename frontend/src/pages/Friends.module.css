@@ -127,3 +127,94 @@
   font-weight: 700;
 }
 
+.loading {
+  text-align: center;
+  color: #7a9a7a;
+  padding: 24px;
+}
+
+.linkText {
+  font-size: 12px;
+  color: #cbd5e1;
+  word-break: break-all;
+  margin: 0 0 12px;
+}
+
+.linkActions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.copyBtn,
+.shareBtn {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.copyBtn {
+  background: rgba(0, 200, 83, 0.15);
+  color: #00c853;
+}
+
+.shareBtn {
+  background: rgba(249, 115, 22, 0.15);
+  color: #f97316;
+}
+
+.codeLabel {
+  font-size: 12px;
+  color: #7a9a7a;
+  margin: 0;
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.statCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  font-size: 11px;
+  color: #7a9a7a;
+}
+
+.statCard strong {
+  font-size: 18px;
+  color: #fff;
+}
+
+.rewardRule {
+  font-size: 13px;
+  color: #00c853;
+  margin: 0;
+}
+
+.referralRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  font-size: 13px;
+  color: #e2e8f0;
+}
+
+.referralRow:last-child {
+  border-bottom: none;
+}
+
+.statusBadge {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: #94a3b8;
+  letter-spacing: 0.04em;
+}
+

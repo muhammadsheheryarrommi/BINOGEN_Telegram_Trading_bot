@@ -36,6 +36,14 @@
   padding: 0 8px;
 }
 
+.sectionTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: #e2e8f0;
+  margin: 8px 0 0;
+  padding: 0 4px;
+}
+
 /* ── Avatar ────────────────────────────────────── */
 .avatarWrap {
   display: flex;

@@ -19,6 +19,11 @@ const { initWebSocket } = require('./services/wsHub');
 const logger = require('./utils/logger');
 const partnerApi = require('./services/partnerApiService');
 const sessionEngine = require('./services/sessionEngine');
+const walletRoutes = require('./routes/wallet');
+const referralRoutes = require('./routes/referrals');
+const rewardRoutes = require('./routes/rewards');
+const dashboardRoutes = require('./routes/dashboard');
+const { startAutomationScheduler } = require('./services/automationScheduler');
 
 const startup = validateStartup();
 if (!startup.ok) {
@@ -88,7 +93,7 @@ app.get('/health', (req, res) => {
   res.status(200).json({
     success: true,
     status: 'ok',
-    phase: 3,
+    phase: 4,
     partnerMockMode: partnerApi.isMockMode(),
     timestamp: new Date().toISOString(),
   });
@@ -136,6 +141,10 @@ app.use('/user', userRoutes);
 app.use('/partner', partnerRoutes);
 app.use('/session', sessionLimiter, sessionRoutes);
 app.use('/trading', tradingRoutes);
+app.use('/wallet', walletRoutes);
+app.use('/referrals', referralRoutes);
+app.use('/rewards', rewardRoutes);
+app.use('/dashboard', dashboardRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ success: false, error: 'Route not found' });
@@ -144,10 +153,11 @@ app.use((req, res) => {
 app.use(errorHandler);
 
 initWebSocket(server);
+startAutomationScheduler();
 
 const PORT = config.port;
 server.listen(PORT, () => {
-  logger.info('startup', 'BINOGEN backend (Phase 3) listening', {
+  logger.info('startup', 'BINOGEN backend (Phase 4) listening', {
     port: PORT,
     wsPath: config.ws.path,
     partnerMockMode: partnerApi.isMockMode(),
