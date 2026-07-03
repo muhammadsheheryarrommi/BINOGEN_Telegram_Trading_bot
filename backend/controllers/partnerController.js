@@ -2,6 +2,7 @@ const User = require('../models/User');
 const partnerApi = require('../services/partnerApiService');
 const { config } = require('../config/env');
 const { isDbConnected, profileFromTelegramUser } = require('../utils/dbState');
+const logger = require('../utils/logger');
 
 /**
  * Silent onboarding: register + login via Partner API, link referral, no external UI.
@@ -37,7 +38,7 @@ const onboardPartner = async (req, res, next) => {
       return res.status(404).json({ success: false, error: 'User not found. Authenticate via Telegram first.' });
     }
 
-    if (user.partnerLinked && user.partnerUserId) {
+    if (user.partnerLinked && user.partnerUserId && user.partnerAccessToken) {
       const bal = await partnerApi.fetchBalances(user.partnerUserId, user.accountMode, user);
       if (bal.realLogin) {
         user.partnerRealLogin = bal.realLogin;
@@ -49,6 +50,14 @@ const onboardPartner = async (req, res, next) => {
         mockMode: partnerApi.isMockMode(),
         user: formatPartnerUser(user, bal),
       });
+    }
+
+    // Re-link users marked partnerLinked but missing tokens (e.g. after mock → live migration)
+    if (user.partnerLinked && user.partnerUserId && !user.partnerAccessToken) {
+      logger.warn('partner', 'Re-linking user missing partner access token', { telegramId });
+      user.partnerLinked = false;
+      user.partnerUserId = null;
+      await user.save();
     }
 
     const auth = await partnerApi.ensurePartnerUserSession({ telegramId, email, refId, username });
