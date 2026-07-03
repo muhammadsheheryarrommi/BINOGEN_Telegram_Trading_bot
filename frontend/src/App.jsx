@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { TradingProvider } from './context/TradingContext';
 import Header from './components/Header';
@@ -11,6 +11,7 @@ import Profile from './pages/Profile';
 import Onboarding from './pages/Onboarding';
 import { t } from './i18n';
 import { needsOnboarding } from './utils/onboardingState';
+import { ensureAffiliateConfig } from './utils/affiliateUrl';
 import styles from './App.module.css';
 
 const renderPage = (activePage, setActivePage) => {
@@ -32,13 +33,16 @@ const renderPage = (activePage, setActivePage) => {
 
 const AppInner = () => {
   const [activePage, setActivePage] = useState('trading');
-  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
-  const { user, loading, error, hasTelegram } = useAuth();
+  const [configReady, setConfigReady] = useState(false);
+  const { user, loading, error, hasTelegram, setUser } = useAuth();
 
-  const showOnboarding =
-    hasTelegram && user && needsOnboarding(user, hasTelegram) && !onboardingDismissed;
+  useEffect(() => {
+    ensureAffiliateConfig().finally(() => setConfigReady(true));
+  }, []);
 
-  if (loading) {
+  const showOnboarding = configReady && hasTelegram && user && needsOnboarding(user, hasTelegram);
+
+  if (loading || (hasTelegram && !configReady)) {
     return (
       <div className={styles.loadingScreen}>
         <div className={styles.spinner} />
@@ -57,7 +61,16 @@ const AppInner = () => {
   }
 
   if (showOnboarding) {
-    return <Onboarding onComplete={() => setOnboardingDismissed(true)} />;
+    return (
+      <Onboarding
+        onComplete={() => {
+          setUser((prev) => ({
+            ...prev,
+            onboardingCompletedAt: prev?.onboardingCompletedAt || new Date().toISOString(),
+          }));
+        }}
+      />
+    );
   }
 
   return (

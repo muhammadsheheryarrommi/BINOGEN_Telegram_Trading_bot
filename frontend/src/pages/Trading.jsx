@@ -7,16 +7,10 @@ import { useTrading, STRATEGY_LABELS } from '../context/TradingContext';
 import { useAuth } from '../context/AuthContext';
 import { validateSessionTokens } from '../services/api';
 import { t } from '../i18n';
-import { getAffiliateRegistrationBaseUrl, openAffiliateRegistration } from '../utils/affiliateUrl';
+import { openAffiliateRegistration, ensureAffiliateConfig } from '../utils/affiliateUrl';
 import styles from './Trading.module.css';
 
 const SESSION_COUNT = 12;
-
-const RECENT_TRADES = [
-  { pair: 'EUR/USD PREMIUM OTC', amount: 1.0, profit: 10.12 },
-  { pair: 'EUR/USD RARE OTC', amount: 1.0, profit: 9.94 },
-  { pair: 'EUR/USD RARE OTC', amount: 2.0, profit: 12.86 },
-];
 
 const Trading = () => {
   const { hasTelegram } = useAuth();
@@ -44,7 +38,11 @@ const Trading = () => {
   const [validationByStrategy, setValidationByStrategy] = useState({});
   const [selectedStrategyId, setSelectedStrategyId] = useState(null);
   const toastTimerRef = useRef(null);
-  const hasAffiliateFunding = Boolean(getAffiliateRegistrationBaseUrl());
+  const [hasAffiliateFunding, setHasAffiliateFunding] = useState(false);
+
+  useEffect(() => {
+    ensureAffiliateConfig().then((url) => setHasAffiliateFunding(Boolean(url)));
+  }, []);
 
   const isDemo = hasTelegram ? accountMode === 'demo' : practiceMode;
 
@@ -185,7 +183,7 @@ const Trading = () => {
         </p>
       )}
 
-      {bannerVisible && (
+      {bannerVisible && !mockMode && (
         <div className={styles.banner}>
           <div className={styles.bannerLeft}>
             <div className={styles.bannerIcon} aria-hidden>
@@ -305,14 +303,7 @@ const Trading = () => {
           </span>
         </div>
 
-        {RECENT_TRADES.map((row, i) => (
-          <div key={i} className={styles.histRow}>
-            <span className={styles.tradePair}>
-              {row.pair} <span className={styles.tradeAmt}>${row.amount.toFixed(2)}</span>
-            </span>
-            <span className={styles.tradeProfit}>+${row.profit.toFixed(2)}</span>
-          </div>
-        ))}
+        <p className={styles.emptyHistory}>{t('noRecentActivity')}</p>
 
         <button type="button" className={styles.seeAll} disabled>
           {t('seeAll')}

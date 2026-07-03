@@ -51,11 +51,12 @@ export const TradingProvider = ({ children }) => {
   }, [hasTelegram]);
 
   const runOnboard = useCallback(async () => {
-    if (!hasTelegram) return;
+    if (!hasTelegram) return null;
     setOnboarding(true);
     setOnboardError(null);
+    let res = null;
     try {
-      const res = await partnerOnboard();
+      res = await partnerOnboard();
       if (res.user) {
         setUser((prev) => ({
           ...prev,
@@ -67,8 +68,10 @@ export const TradingProvider = ({ children }) => {
         }));
       }
       setMockMode(Boolean(res.mockMode));
+      return res;
     } catch (err) {
       setOnboardError(err?.response?.data?.error || err.message || 'Onboarding failed');
+      throw err;
     } finally {
       setOnboarding(false);
     }

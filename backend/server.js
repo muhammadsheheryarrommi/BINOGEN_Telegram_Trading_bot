@@ -23,6 +23,7 @@ const walletRoutes = require('./routes/wallet');
 const referralRoutes = require('./routes/referrals');
 const rewardRoutes = require('./routes/rewards');
 const dashboardRoutes = require('./routes/dashboard');
+const configRoutes = require('./routes/config');
 const { startAutomationScheduler } = require('./services/automationScheduler');
 
 const startup = validateStartup();
@@ -136,6 +137,7 @@ const sessionLimiter = rateLimit({
 
 app.use(express.json({ limit: '32kb' }));
 
+app.use('/config', configRoutes);
 app.use('/auth', authLimiter, authRoutes);
 app.use('/user', userRoutes);
 app.use('/partner', partnerRoutes);

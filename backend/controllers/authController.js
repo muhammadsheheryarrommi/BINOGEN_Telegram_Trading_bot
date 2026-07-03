@@ -27,7 +27,10 @@ const authenticateTelegram = async (req, res, next) => {
       return res.status(400).json({ success: false, error: 'initData exceeds maximum allowed size' });
     }
 
-    const botToken = process.env.BOT_TOKEN;
+    const botToken = (process.env.BOT_TOKEN || '').trim();
+    if (!botToken) {
+      return res.status(500).json({ success: false, error: 'Server misconfiguration: BOT_TOKEN missing' });
+    }
     const { valid, data } = verifyTelegramInitData(initData, botToken);
 
     if (!valid) {

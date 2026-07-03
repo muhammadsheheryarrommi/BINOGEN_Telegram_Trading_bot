@@ -1,18 +1,55 @@
 /**
- * Partner registration URL from Vite env. Same base URL as AFFILIATE_REGISTRATION_URL on the bot.
+ * Partner registration URL — Vite build env and/or runtime backend config.
  * Appends Telegram user id (and username when present) for tracking.
  */
 
-function getBaseUrl() {
+const apiBase = import.meta.env.VITE_API_BASE_URL?.trim() || '/api';
+
+let runtimeBaseUrl = '';
+let configLoaded = false;
+let configPromise = null;
+
+function getViteBaseUrl() {
   return String(import.meta.env.VITE_AFFILIATE_REGISTRATION_URL || '').trim();
 }
 
+export function setRuntimeAffiliateBaseUrl(url) {
+  runtimeBaseUrl = String(url || '').trim();
+  configLoaded = true;
+}
+
 export function getAffiliateRegistrationBaseUrl() {
-  return getBaseUrl();
+  return runtimeBaseUrl || getViteBaseUrl();
+}
+
+export async function ensureAffiliateConfig() {
+  if (configLoaded) return getAffiliateRegistrationBaseUrl();
+  if (configPromise) return configPromise;
+
+  configPromise = (async () => {
+    const viteUrl = getViteBaseUrl();
+    if (viteUrl) {
+      runtimeBaseUrl = viteUrl;
+      configLoaded = true;
+      return viteUrl;
+    }
+    try {
+      const response = await fetch(`${apiBase}/config/public`);
+      const data = await response.json();
+      const url = String(data?.affiliateRegistrationUrl || '').trim();
+      if (url) runtimeBaseUrl = url;
+    } catch {
+      /* keep empty — UI will show not configured */
+    }
+    configLoaded = true;
+    return getAffiliateRegistrationBaseUrl();
+  })();
+
+  return configPromise;
 }
 
 export function buildTrackedAffiliateUrl() {
-  const base = getBaseUrl();
+  const base = getAffiliateRegistrationBaseUrl();
   if (!base) return '';
   let url;
   try {

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Card from '../components/Card';
 import { t } from '../i18n';
-import { openAffiliateRegistration } from '../utils/affiliateUrl';
+import { openAffiliateRegistration, ensureAffiliateConfig } from '../utils/affiliateUrl';
 import styles from './Support.module.css';
 
 const FAQ_KEYS = [
@@ -27,6 +27,10 @@ const Support = () => {
     if (hintTimer.current) window.clearTimeout(hintTimer.current);
     hintTimer.current = window.setTimeout(() => setHint(null), 3200);
   };
+
+  useEffect(() => {
+    ensureAffiliateConfig();
+  }, []);
 
   useEffect(
     () => () => {

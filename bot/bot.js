@@ -61,13 +61,12 @@ const MESSAGES = {
   en: {
     welcome: (name) =>
       `<b>Welcome to BINOGEN, ${escapeHtml(name)}!</b>\n\n` +
-      'Your Telegram-connected trading workspace is ready.\n\n' +
-      '• Portfolio and desk layouts\n' +
-      '• Practice balances and performance charts\n' +
-      '• Token balance for upcoming premium features\n\n' +
-      'Order routing and billing activate as your account tier is enabled.\n\n' +
-      'Tap below to open the app:',
-    openApp: 'Open BINOGEN App',
+      'Complete partner registration in the app to activate your workspace.\n\n' +
+      '• Sign up through our secure partner link\n' +
+      '• Practice balance and performance overview\n' +
+      '• Token rewards and referral program\n\n' +
+      'Tap below to start registration:',
+    openApp: 'Sign Up — Open App',
     help:
       '<b>BINOGEN</b>\n\n' +
       '<b>Commands</b>\n' +
@@ -79,11 +78,12 @@ const MESSAGES = {
       'Your workspace includes <b>100 starter tokens</b> for upcoming signal and session features. ' +
       'Accrual rules follow your plan once billing is live.',
     onboard2:
-      '<b>Workspace overview</b>\n\n' +
-      'BINOGEN combines Telegram sign-in with structured trading tools. ' +
-      'CALL / PUT and signal controls are part of your desk layout; execution follows your broker integration.\n\n' +
+      '<b>How it works</b>\n\n' +
+      '1. Open the app and complete partner sign-up\n' +
+      '2. Return to the app and tap Continue\n' +
+      '3. Access your dashboard, strategies, and sessions\n\n' +
       'Questions? Open Support inside the app.',
-    openAppBtn: 'Launch App',
+    openAppBtn: 'Open Sign Up',
     registerOnboard:
       '<b>Funding account</b>\n\n' +
       'Complete registration on our partner site to deposit and continue onboarding. ' +
@@ -96,13 +96,12 @@ const MESSAGES = {
   fr: {
     welcome: (name) =>
       `<b>Bienvenue sur BINOGEN, ${escapeHtml(name)} !</b>\n\n` +
-      'Votre espace de trading connecté à Telegram est prêt.\n\n' +
-      '• Dispositions portefeuille et poste\n' +
-      '• Soldes d’entraînement et graphiques de performance\n' +
-      '• Solde jetons pour les fonctionnalités premium à venir\n\n' +
-      'Le routage des ordres et la facturation s’activent selon le palier de votre compte.\n\n' +
-      'Ouvrez l’application :',
-    openApp: "Ouvrir l'app BINOGEN",
+      'Finalisez l’inscription partenaire dans l’app pour activer votre espace.\n\n' +
+      '• Inscription via notre lien partenaire sécurisé\n' +
+      '• Solde d’entraînement et aperçu des performances\n' +
+      '• Jetons et programme de parrainage\n\n' +
+      'Appuyez ci-dessous pour commencer l’inscription :',
+    openApp: "S'inscrire — Ouvrir l'app",
     help:
       '<b>BINOGEN</b>\n\n' +
       '<b>Commandes</b>\n' +
@@ -114,11 +113,12 @@ const MESSAGES = {
       'Votre espace inclut <b>100 jetons de départ</b> pour les futures fonctions signaux et sessions. ' +
       'Les règles d’accumulation suivent votre formule lorsque la facturation est active.',
     onboard2:
-      '<b>Aperçu de l’espace</b>\n\n' +
-      'BINOGEN associe la connexion Telegram à des outils de trading structurés. ' +
-      'Les contrôles CALL / PUT et signaux font partie du poste ; l’exécution suit l’intégration avec votre courtier.\n\n' +
+      '<b>Comment ça marche</b>\n\n' +
+      '1. Ouvrez l’app et finalisez l’inscription partenaire\n' +
+      '2. Revenez dans l’app et appuyez sur Continuer\n' +
+      '3. Accédez au tableau de bord, aux stratégies et aux sessions\n\n' +
       'Des questions ? Ouvrez Support dans l’app.',
-    openAppBtn: "Lancer l'app",
+    openAppBtn: "Ouvrir l'inscription",
     registerOnboard:
       '<b>Compte financement</b>\n\n' +
       'Finalisez l’inscription sur le site partenaire pour déposer et poursuivre l’onboarding. ' +

@@ -25,10 +25,31 @@
 }
 
 .subtitle {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+.lead {
   margin: 0 0 24px;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
   color: #94a3b8;
+}
+
+.loading {
+  margin-top: 24px;
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+.warn {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #fbbf24;
+  text-align: center;
 }
 
 .steps {
