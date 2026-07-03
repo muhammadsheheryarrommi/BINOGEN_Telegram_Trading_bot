@@ -24,6 +24,11 @@ export const getUserProfile = async () => {
   return response.data;
 };
 
+export const completeOnboarding = async () => {
+  const response = await api.post('/user/onboarding-complete', {}, { headers: telegramHeaders() });
+  return response.data;
+};
+
 export const partnerOnboard = async () => {
   const response = await api.post('/partner/onboard', {}, { headers: telegramHeaders() });
   return response.data;

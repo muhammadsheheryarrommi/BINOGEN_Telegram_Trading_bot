@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
 import {
   fetchPartnerAssets,
@@ -39,7 +39,6 @@ export const TradingProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [sessionStarting, setSessionStarting] = useState(false);
   const [modeSwitching, setModeSwitching] = useState(false);
-  const onboardAttempted = useRef(false);
 
   const refreshSession = useCallback(async () => {
     if (!hasTelegram) return;
@@ -87,12 +86,7 @@ export const TradingProvider = ({ children }) => {
         setStrategies(stratRes.strategies || []);
         setMockMode(statusRes.mockMode !== false);
 
-        if (hasTelegram && user && !user.partnerLinked && !onboardAttempted.current) {
-          onboardAttempted.current = true;
-          await runOnboard();
-        }
-
-        if (hasTelegram) {
+        if (hasTelegram && user?.partnerLinked) {
           try {
             const assetsRes = await fetchPartnerAssets();
             if (mounted) setAssets(assetsRes.assets || []);

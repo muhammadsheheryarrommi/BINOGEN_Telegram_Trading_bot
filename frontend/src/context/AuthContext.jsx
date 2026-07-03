@@ -17,6 +17,8 @@ const mapUser = (u) => ({
   referralCode: u.referralCode ?? null,
   language: u.language ?? 'en',
   partnerLinked: u.partnerLinked ?? false,
+  partnerRegisteredAt: u.partnerRegisteredAt ?? null,
+  onboardingCompletedAt: u.onboardingCompletedAt ?? null,
   accountMode: u.accountMode ?? 'demo',
   demoBalance: u.demoBalance ?? 10000,
   realBalance: u.realBalance ?? 0,

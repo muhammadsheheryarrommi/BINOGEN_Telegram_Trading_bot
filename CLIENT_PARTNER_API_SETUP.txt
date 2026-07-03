@@ -164,7 +164,32 @@ Open the Mini App from Telegram. The demo mode banner should no longer
 appear if live mode is working.
 
 ----------------------------------------------------------------------
-STEP 8: TEST WITH A REAL USER
+STEP 8: SET REGISTRATION URL (REQUIRED FOR ONBOARDING SCREEN)
+----------------------------------------------------------------------
+
+New users see a registration screen before the main app. The "Open
+registration" button needs your partner signup URL in the frontend build.
+
+On the server, edit:
+
+nano /var/www/binogen/frontend/.env
+
+Add this line (replace with your real partner registration URL):
+
+VITE_AFFILIATE_REGISTRATION_URL=https://your-partner-signup-url.example
+
+This should match AFFILIATE_REGISTRATION_URL in bot/.env if you use the bot
+for registration links.
+
+Then rebuild the frontend:
+
+cd /var/www/binogen/frontend
+npm run build
+
+Nginx serves the new files from frontend/dist automatically.
+
+----------------------------------------------------------------------
+STEP 9: TEST WITH A REAL USER
 ----------------------------------------------------------------------
 
 1. Open the bot in Telegram

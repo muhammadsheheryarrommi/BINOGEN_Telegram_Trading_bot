@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { TradingProvider } from './context/TradingContext';
 import Header from './components/Header';
@@ -8,11 +8,10 @@ import Statistics from './pages/Statistics';
 import Friends from './pages/Friends';
 import Support from './pages/Support';
 import Profile from './pages/Profile';
+import Onboarding from './pages/Onboarding';
 import { t } from './i18n';
-import { getAffiliateRegistrationBaseUrl, openAffiliateRegistration } from './utils/affiliateUrl';
+import { needsOnboarding } from './utils/onboardingState';
 import styles from './App.module.css';
-
-const AFFILIATE_BANNER_KEY = 'binogen_affiliate_banner_dismissed';
 
 const renderPage = (activePage, setActivePage) => {
   switch (activePage) {
@@ -33,27 +32,11 @@ const renderPage = (activePage, setActivePage) => {
 
 const AppInner = () => {
   const [activePage, setActivePage] = useState('trading');
-  const [affiliateBannerVisible, setAffiliateBannerVisible] = useState(false);
-  const { loading, error } = useAuth();
+  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
+  const { user, loading, error, hasTelegram } = useAuth();
 
-  useEffect(() => {
-    try {
-      if (!getAffiliateRegistrationBaseUrl()) return;
-      if (sessionStorage.getItem(AFFILIATE_BANNER_KEY) === '1') return;
-      setAffiliateBannerVisible(true);
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
-  const dismissAffiliateBanner = () => {
-    try {
-      sessionStorage.setItem(AFFILIATE_BANNER_KEY, '1');
-    } catch {
-      /* ignore */
-    }
-    setAffiliateBannerVisible(false);
-  };
+  const showOnboarding =
+    hasTelegram && user && needsOnboarding(user, hasTelegram) && !onboardingDismissed;
 
   if (loading) {
     return (
@@ -73,26 +56,12 @@ const AppInner = () => {
     );
   }
 
+  if (showOnboarding) {
+    return <Onboarding onComplete={() => setOnboardingDismissed(true)} />;
+  }
+
   return (
     <div className={styles.app}>
-      {affiliateBannerVisible && (
-        <div className={styles.affiliateBanner} role="region" aria-label={t('affiliateOnboardingTitle')}>
-          <p className={styles.affiliateBannerTitle}>{t('affiliateOnboardingTitle')}</p>
-          <p className={styles.affiliateBannerBody}>{t('affiliateOnboardingBody')}</p>
-          <div className={styles.affiliateBannerActions}>
-            <button
-              type="button"
-              className={styles.affiliateBannerPrimary}
-              onClick={() => openAffiliateRegistration()}
-            >
-              {t('affiliateOpenRegistration')}
-            </button>
-            <button type="button" className={styles.affiliateBannerSecondary} onClick={dismissAffiliateBanner}>
-              {t('affiliateLater')}
-            </button>
-          </div>
-        </div>
-      )}
       <Header onNavigate={setActivePage} />
       <main className={styles.main}>
         {renderPage(activePage, setActivePage)}

@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Card from '../components/Card';
-import TradePanel from '../components/TradePanel';
 import StrategyCard from '../components/StrategyCard';
 import SessionLiveFeed from '../components/SessionLiveFeed';
 import SessionProgress from '../components/SessionProgress';
 import { useTrading, STRATEGY_LABELS } from '../context/TradingContext';
 import { useAuth } from '../context/AuthContext';
-import { executeManualTrade, validateSessionTokens } from '../services/api';
+import { validateSessionTokens } from '../services/api';
 import { t } from '../i18n';
 import { getAffiliateRegistrationBaseUrl, openAffiliateRegistration } from '../utils/affiliateUrl';
 import styles from './Trading.module.css';
@@ -18,45 +17,6 @@ const RECENT_TRADES = [
   { pair: 'EUR/USD RARE OTC', amount: 1.0, profit: 9.94 },
   { pair: 'EUR/USD RARE OTC', amount: 2.0, profit: 12.86 },
 ];
-
-const F = {
-  AE: '\u{1F1E6}\u{1F1EA}',
-  CN: '\u{1F1E8}\u{1F1F3}',
-  AU: '\u{1F1E6}\u{1F1FA}',
-  CA: '\u{1F1E8}\u{1F1E6}',
-  CH: '\u{1F1E8}\u{1F1ED}',
-  NO: '\u{1F1F3}\u{1F1F4}',
-  EU: '\u{1F1EA}\u{1F1FA}',
-  US: '\u{1F1FA}\u{1F1F8}',
-  GB: '\u{1F1EC}\u{1F1E7}',
-  JP: '\u{1F1EF}\u{1F1F5}',
-};
-
-const ASSETS = [
-  { id: 1, pair: 'AED/CNY', f1: F.AE, f2: F.CN, payout: 92, otc: true, fav: true, trend: 'up' },
-  { id: 2, pair: 'AUD/CAD', f1: F.AU, f2: F.CA, payout: 92, otc: true, fav: true, trend: 'up' },
-  { id: 3, pair: 'CAD/CHF', f1: F.CA, f2: F.CH, payout: 92, otc: true, fav: false, trend: 'up' },
-  { id: 4, pair: 'CHF/NOK', f1: F.CH, f2: F.NO, payout: 92, otc: true, fav: false, trend: 'up' },
-  { id: 5, pair: 'EUR/CHF', f1: F.EU, f2: F.CH, payout: 92, otc: false, fav: false, trend: 'up' },
-  { id: 6, pair: 'EUR/USD', f1: F.EU, f2: F.US, payout: 92, otc: false, fav: false, trend: 'up' },
-  { id: 7, pair: 'GBP/USD', f1: F.GB, f2: F.US, payout: 88, otc: false, fav: false, trend: 'down' },
-  { id: 8, pair: 'USD/JPY', f1: F.US, f2: F.JP, payout: 88, otc: false, fav: false, trend: 'down' },
-  { id: 9, pair: 'AUD/USD', f1: F.AU, f2: F.US, payout: 86, otc: false, fav: false, trend: 'down' },
-];
-
-function mapApiAsset(a, index) {
-  return {
-    id: a.id || String(index),
-    pair: a.pair,
-    payout: a.payout ?? 92,
-    otc: Boolean(a.otc),
-    fav: index < 2,
-    trend: 'up',
-    f1: F.EU,
-    f2: F.US,
-    category: a.category || 'forex',
-  };
-}
 
 const Trading = () => {
   const { hasTelegram } = useAuth();
@@ -78,39 +38,15 @@ const Trading = () => {
   } = useTrading();
   const { user } = useAuth();
 
-  const mappedAssets = useMemo(() => {
-    if (apiAssets?.length) return apiAssets.map(mapApiAsset);
-    return ASSETS;
-  }, [apiAssets]);
-
   const [practiceMode, setPracticeMode] = useState(true);
-  const [tradingMode, setTradingMode] = useState(false);
   const [bannerVisible, setBannerVisible] = useState(true);
-  const [selectedAsset, setSelectedAsset] = useState(ASSETS[0]);
-  const [activeCategory, setActiveCategory] = useState('all');
   const [strategyToast, setStrategyToast] = useState(null);
   const [validationByStrategy, setValidationByStrategy] = useState({});
   const [selectedStrategyId, setSelectedStrategyId] = useState(null);
   const toastTimerRef = useRef(null);
   const hasAffiliateFunding = Boolean(getAffiliateRegistrationBaseUrl());
 
-  const sessionIsLive =
-    activeSession && activeSession.state && !['completed', 'idle'].includes(activeSession.state);
-
-  useEffect(() => {
-    if (sessionIsLive) {
-      setTradingMode(true);
-    }
-  }, [sessionIsLive, activeSession?.id]);
-
   const isDemo = hasTelegram ? accountMode === 'demo' : practiceMode;
-
-  const categories = [
-    { id: 'all', label: t('catForex') },
-    { id: 'crypto', label: t('catCrypto') },
-    { id: 'otc', label: t('catOtc') },
-    { id: 'fav', label: t('catFav') },
-  ];
 
   const strategyList = useMemo(() => {
     const list =
@@ -137,23 +73,27 @@ const Trading = () => {
     });
   }, [apiStrategies]);
 
-  const assetSource = mappedAssets.length ? mappedAssets : ASSETS;
-  const selectedValidation = selectedStrategyId ? validationByStrategy[selectedStrategyId] : null;
+  const defaultAsset = useMemo(() => {
+    if (apiAssets?.length) {
+      const a = apiAssets[0];
+      return { id: a.id || '1', pair: a.pair || 'EUR/USD' };
+    }
+    return { id: '6', pair: 'EUR/USD' };
+  }, [apiAssets]);
 
-  const visibleAssets =
-    activeCategory === 'fav'
-      ? assetSource.filter((a) => a.fav)
-      : activeCategory === 'otc'
-        ? assetSource.filter((a) => a.otc)
-        : activeCategory === 'crypto'
-          ? assetSource.filter((a) => a.category === 'crypto')
-          : assetSource;
+  const selectedValidation = selectedStrategyId ? validationByStrategy[selectedStrategyId] : null;
 
   const handleModeSwitch = async (demo) => {
     if (hasTelegram) {
       await toggleAccountMode(demo ? 'demo' : 'real');
     }
     setPracticeMode(demo);
+  };
+
+  const showStrategyToast = (msg) => {
+    setStrategyToast(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setStrategyToast(null), 3200);
   };
 
   const handleStartStrategy = async (strategy) => {
@@ -170,7 +110,7 @@ const Trading = () => {
       showStrategyToast(t('sessionAlreadyActive'));
       return;
     }
-    const asset = selectedAsset?.id ? selectedAsset : assetSource[0];
+    const asset = defaultAsset;
     try {
       const validation = await validateSessionTokens(strategy.id);
       setValidationByStrategy((prev) => ({ ...prev, [strategy.id]: validation.validation }));
@@ -183,7 +123,6 @@ const Trading = () => {
         assetId: String(asset.id),
         assetPair: asset.pair,
       });
-      setTradingMode(true);
       showStrategyToast(
         t('sessionStartedDeduction', {
           cost: validation.strategy?.tokenCost ?? strategy.tokenCost,
@@ -218,105 +157,12 @@ const Trading = () => {
     };
   }, [hasTelegram, strategyList, user?.tokenBalance]);
 
-  const handleManualTrade = async ({ direction, amount, assetId }) => {
-    return executeManualTrade({
-      assetId: String(assetId),
-      direction,
-      amount,
-      accountMode: isDemo ? 'demo' : 'real',
-    });
-  };
-
-  const showStrategyToast = (msg) => {
-    setStrategyToast(msg);
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setStrategyToast(null), 3200);
-  };
-
   if (tradingLoading && hasTelegram) {
     return (
       <div className={styles.container}>
         <p className={styles.loadingState} role="status">
           {onboarding ? t('loadingPartner') : t('loadingApp')}
         </p>
-      </div>
-    );
-  }
-
-  if (tradingMode) {
-    return (
-      <div className={`${styles.container} ${styles.deskContainer}`}>
-        <div className={styles.workspaceBar} role="status">
-          <span className={styles.workspaceBarDot} />
-          {t('practiceEnvironmentLabel')}
-        </div>
-
-        <button type="button" className={styles.backBtn} onClick={() => setTradingMode(false)}>
-          {'\u2039'} {t('back')}
-        </button>
-
-        <div className={styles.catRow}>
-          {categories.map((cat) => (
-            <button
-              type="button"
-              key={cat.id}
-              className={`${styles.catBtn} ${activeCategory === cat.id ? styles.catActive : ''}`}
-              onClick={() => setActiveCategory(cat.id)}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-
-        <div className={styles.assetList}>
-          {visibleAssets.length === 0 ? (
-            <div className={styles.emptyAssets}>{t('tradingEmptyCategory')}</div>
-          ) : (
-            visibleAssets.map((asset) => (
-              <button
-                type="button"
-                key={asset.id}
-                className={`${styles.assetRow} ${selectedAsset.id === asset.id ? styles.assetActive : ''}`}
-                onClick={() => setSelectedAsset(asset)}
-              >
-                <div className={styles.assetLeft}>
-                  <span className={styles.flags}>
-                    {asset.f1}
-                    {asset.f2}
-                  </span>
-                  <div>
-                    <span className={styles.assetPair}>{asset.pair}</span>
-                    {asset.otc && <span className={styles.otcBadge}>OTC</span>}
-                  </div>
-                </div>
-                <div className={styles.assetRight}>
-                  <span
-                    className={`${styles.assetPayout} ${
-                      asset.trend === 'up'
-                        ? styles.payUp
-                        : asset.trend === 'down'
-                          ? styles.payDown
-                          : styles.payFlat
-                    }`}
-                  >
-                    {asset.trend === 'up' ? '\u25B2' : asset.trend === 'down' ? '\u25BC' : '\u2014'} {asset.payout}%
-                  </span>
-                </div>
-              </button>
-            ))
-          )}
-        </div>
-
-        <SessionProgress session={activeSession} />
-        <SessionLiveFeed session={activeSession} />
-
-        <TradePanel
-          asset={selectedAsset}
-          onTrade={hasTelegram && partnerLinked ? handleManualTrade : undefined}
-          disabled={sessionBusy}
-        />
-
-        <p className={styles.footerNote}>{t('deskFooterNote')}</p>
       </div>
     );
   }
@@ -390,9 +236,7 @@ const Trading = () => {
 
         <div className={styles.statsRow}>
           <div className={styles.statCell}>
-            <p className={styles.statLabel}>
-              {t('profitToday')}
-            </p>
+            <p className={styles.statLabel}>{t('profitToday')}</p>
             <p className={styles.statVal}>$0</p>
           </div>
           <div className={styles.statDivider} />
@@ -425,9 +269,7 @@ const Trading = () => {
         <p className={styles.sectionHint}>{t('selectStrategy')}</p>
         {selectedValidation && (
           <Card className={styles.validationCard}>
-            <p className={styles.validationTitle}>
-              {t('sessionValidationTitle')}
-            </p>
+            <p className={styles.validationTitle}>{t('sessionValidationTitle')}</p>
             <p className={styles.validationRow}>
               {t('sessionValidationRequired')}: <strong>{selectedValidation.required ?? selectedValidation.requiredAmount}</strong>
             </p>
@@ -456,15 +298,6 @@ const Trading = () => {
       </div>
 
       <Card className={styles.historyCard}>
-        <div className={styles.modeTabs}>
-          <button type="button" className={`${styles.modeTab} ${styles.modeActive}`}>
-            {t('practiceModeLabel')}
-          </button>
-          <button type="button" className={styles.modeTab} disabled>
-            {t('realAccount')}
-          </button>
-        </div>
-
         <div className={styles.historyHeader}>
           <span className={styles.histLabel}>{t('recentOps')}</span>
           <span className={styles.histCount}>
@@ -485,18 +318,6 @@ const Trading = () => {
           {t('seeAll')}
         </button>
       </Card>
-
-      <div className={styles.stickyFooter}>
-        <button
-          type="button"
-          className={styles.startBtn}
-          onClick={() => setTradingMode(true)}
-          disabled={sessionStarting}
-        >
-          {sessionStarting ? t('sessionInProgress') : t('tradingDeskCta')}
-        </button>
-        <p className={styles.stickyHint}>{t('deskFooterNote')}</p>
-      </div>
     </div>
   );
 };

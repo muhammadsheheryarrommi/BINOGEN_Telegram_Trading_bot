@@ -103,6 +103,8 @@ const authenticateTelegram = async (req, res, next) => {
       referralCode: user.referralCode ?? null,
       language: user.language ?? 'en',
       partnerLinked: user.partnerLinked ?? false,
+      partnerRegisteredAt: user.partnerRegisteredAt ?? null,
+      onboardingCompletedAt: user.onboardingCompletedAt ?? null,
       accountMode: user.accountMode ?? 'demo',
       demoBalance: user.demoBalance ?? 10000,
       realBalance: user.realBalance ?? 0,

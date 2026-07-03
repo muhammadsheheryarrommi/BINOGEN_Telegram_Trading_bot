@@ -37,6 +37,8 @@ const getProfile = async (req, res, next) => {
         referralCode: user.referralCode ?? null,
         language: user.language ?? 'en',
         partnerLinked: user.partnerLinked ?? false,
+        partnerRegisteredAt: user.partnerRegisteredAt ?? null,
+        onboardingCompletedAt: user.onboardingCompletedAt ?? null,
         accountMode: user.accountMode ?? 'demo',
         demoBalance: user.demoBalance ?? 10000,
         realBalance: user.realBalance ?? 0,
@@ -48,4 +50,41 @@ const getProfile = async (req, res, next) => {
   }
 };
 
-module.exports = { getProfile };
+const completeOnboarding = async (req, res, next) => {
+  try {
+    const telegramId = String(req.telegramUser.id);
+
+    if (!isDbConnected()) {
+      return res.status(200).json({
+        success: true,
+        user: {
+          ...profileFromTelegramUser(req.telegramUser),
+          onboardingCompletedAt: new Date().toISOString(),
+        },
+      });
+    }
+
+    const user = await User.findOne({ telegramId });
+    if (!user) {
+      return res.status(404).json({ success: false, error: 'User not found' });
+    }
+
+    if (!user.onboardingCompletedAt) {
+      user.onboardingCompletedAt = new Date();
+      await user.save();
+    }
+
+    return res.status(200).json({
+      success: true,
+      user: {
+        telegramId: user.telegramId,
+        onboardingCompletedAt: user.onboardingCompletedAt,
+        partnerLinked: user.partnerLinked ?? false,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { getProfile, completeOnboarding };

@@ -57,6 +57,10 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    onboardingCompletedAt: {
+      type: Date,
+      default: null,
+    },
     partnerAccessToken: {
       type: String,
       default: null,
