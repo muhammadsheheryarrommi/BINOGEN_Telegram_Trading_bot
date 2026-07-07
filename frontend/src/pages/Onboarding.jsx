@@ -8,7 +8,6 @@ import {
   getAffiliateRegistrationBaseUrl,
   openAffiliateRegistration,
 } from '../utils/affiliateUrl';
-import { markOnboardingCompleteLocal } from '../utils/onboardingState';
 import styles from './Onboarding.module.css';
 
 const REGISTRATION_OPENED_KEY = 'binogen_registration_opened';
@@ -66,7 +65,6 @@ const Onboarding = ({ onComplete }) => {
 
       const res = await completeOnboarding();
       const completedAt = res?.user?.onboardingCompletedAt || new Date().toISOString();
-      markOnboardingCompleteLocal(user?.telegramId);
       setUser((prev) => ({
         ...prev,
         onboardingCompletedAt: completedAt,

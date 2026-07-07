@@ -1,26 +1,19 @@
-const STORAGE_PREFIX = 'binogen_onboarding_';
+/**
+ * Onboarding gate state.
+ *
+ * The server is the single source of truth: a user has completed onboarding
+ * only when the backend reports `onboardingCompletedAt`. This keeps behavior
+ * predictable — resetting the field in the database reliably shows the Sign Up
+ * screen again (no device-local flag can permanently suppress it).
+ */
 
 export function isOnboardingComplete(user) {
   if (!user) return false;
-  if (user.onboardingCompletedAt) return true;
-  if (!user.telegramId) return false;
-  try {
-    return localStorage.getItem(`${STORAGE_PREFIX}${user.telegramId}`) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function markOnboardingCompleteLocal(telegramId) {
-  if (!telegramId) return;
-  try {
-    localStorage.setItem(`${STORAGE_PREFIX}${telegramId}`, '1');
-  } catch {
-    /* ignore */
-  }
+  return Boolean(user.onboardingCompletedAt);
 }
 
 export function needsOnboarding(user, hasTelegram) {
   if (!hasTelegram) return false;
+  if (!user) return false;
   return !isOnboardingComplete(user);
 }
