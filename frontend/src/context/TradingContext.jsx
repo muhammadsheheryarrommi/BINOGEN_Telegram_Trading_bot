@@ -89,6 +89,17 @@ export const TradingProvider = ({ children }) => {
         setStrategies(stratRes.strategies || []);
         setMockMode(statusRes.mockMode !== false);
 
+        // Users who have finished onboarding but are not yet partner-linked
+        // (e.g. partner API was unavailable during Continue) get a silent
+        // background retry so live features work once the API is healthy.
+        if (hasTelegram && user && user.onboardingCompletedAt && !user.partnerLinked) {
+          try {
+            await runOnboard();
+          } catch {
+            /* stay in demo view — no user-facing error */
+          }
+        }
+
         if (hasTelegram && user?.partnerLinked) {
           try {
             const assetsRes = await fetchPartnerAssets();

@@ -51,16 +51,17 @@ const Onboarding = ({ onComplete }) => {
     setBusy(true);
     setError(null);
     try {
+      // Attempt partner linking, but never block platform access on its failure.
+      // The user has already registered on the partner site; internal linking
+      // can be retried later (e.g. when starting a session).
       let partnerLinked = user?.partnerLinked ?? false;
       try {
         const onboardRes = await runOnboard();
         if (onboardRes?.user?.partnerLinked != null) {
           partnerLinked = onboardRes.user.partnerLinked;
         }
-      } catch (onboardErr) {
-        if (!user?.partnerLinked) {
-          throw onboardErr;
-        }
+      } catch {
+        /* partner linking will be retried later — do not block entry */
       }
 
       const res = await completeOnboarding();
