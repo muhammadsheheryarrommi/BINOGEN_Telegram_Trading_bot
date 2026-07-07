@@ -61,8 +61,8 @@ const MESSAGES = {
   en: {
     welcome: (name) =>
       `<b>Welcome to BINOGEN, ${escapeHtml(name)}!</b>\n\n` +
-      'Complete partner registration in the app to activate your workspace.\n\n' +
-      '• Sign up through our secure partner link\n' +
+      'Complete your trading account registration in the app to activate your workspace.\n\n' +
+      '• Sign up through our secure registration link\n' +
       '• Practice balance and performance overview\n' +
       '• Token rewards and referral program\n\n' +
       'Tap below to start registration:',
@@ -79,14 +79,14 @@ const MESSAGES = {
       'Accrual rules follow your plan once billing is live.',
     onboard2:
       '<b>How it works</b>\n\n' +
-      '1. Open the app and complete partner sign-up\n' +
+      '1. Open the app and create your trading account\n' +
       '2. Return to the app and tap Continue\n' +
       '3. Access your dashboard, strategies, and sessions\n\n' +
       'Questions? Open Support inside the app.',
     openAppBtn: 'Open Sign Up',
     registerOnboard:
-      '<b>Funding account</b>\n\n' +
-      'Complete registration on our partner site to deposit and continue onboarding. ' +
+      '<b>Trading account</b>\n\n' +
+      'Complete registration on our registration page to deposit and continue onboarding. ' +
       'Your Telegram ID is added to the link for tracking.',
     registerBtn: 'Open registration and deposits',
     referralWelcome: (code) =>
@@ -96,8 +96,8 @@ const MESSAGES = {
   fr: {
     welcome: (name) =>
       `<b>Bienvenue sur BINOGEN, ${escapeHtml(name)} !</b>\n\n` +
-      'Finalisez l’inscription partenaire dans l’app pour activer votre espace.\n\n' +
-      '• Inscription via notre lien partenaire sécurisé\n' +
+      'Créez votre compte de trading dans l’app pour activer votre espace.\n\n' +
+      '• Inscription via notre lien sécurisé\n' +
       '• Solde d’entraînement et aperçu des performances\n' +
       '• Jetons et programme de parrainage\n\n' +
       'Appuyez ci-dessous pour commencer l’inscription :',
@@ -114,14 +114,14 @@ const MESSAGES = {
       'Les règles d’accumulation suivent votre formule lorsque la facturation est active.',
     onboard2:
       '<b>Comment ça marche</b>\n\n' +
-      '1. Ouvrez l’app et finalisez l’inscription partenaire\n' +
+      '1. Ouvrez l’app et créez votre compte de trading\n' +
       '2. Revenez dans l’app et appuyez sur Continuer\n' +
       '3. Accédez au tableau de bord, aux stratégies et aux sessions\n\n' +
       'Des questions ? Ouvrez Support dans l’app.',
     openAppBtn: "Ouvrir l'inscription",
     registerOnboard:
-      '<b>Compte financement</b>\n\n' +
-      'Finalisez l’inscription sur le site partenaire pour déposer et poursuivre l’onboarding. ' +
+      '<b>Compte de trading</b>\n\n' +
+      'Finalisez l’inscription sur notre page d’inscription pour déposer et poursuivre l’onboarding. ' +
       'Votre ID Telegram est ajouté au lien pour le suivi.',
     registerBtn: 'Inscription et dépôts',
     referralWelcome: (code) =>
