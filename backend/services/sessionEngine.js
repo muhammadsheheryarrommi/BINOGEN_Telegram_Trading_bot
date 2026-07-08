@@ -52,6 +52,9 @@ function serializeSession(doc) {
     tradesPerSession: doc.tradesPerSession,
     maxMartingalePerTrade: doc.maxMartingalePerTrade,
     maxSteps: doc.maxSteps,
+    currentDirection: doc.currentDirection ?? null,
+    currentAmount: doc.currentAmount ?? null,
+    currentMartingaleLevel: doc.currentMartingaleLevel ?? 0,
     sessionProfit: doc.sessionProfit,
     targetProfit: doc.targetProfit,
     tokenCost: doc.tokenCost,
@@ -183,10 +186,18 @@ async function runSessionLoop(sessionId, telegramId) {
           state: 'signal_generated',
           currentStep: globalStep,
           currentTradeRound: tradeRound + 1,
+          currentDirection: direction,
+          currentAmount: amount,
+          currentMartingaleLevel: martingaleStep,
         });
 
         await delay(400);
-        session = await updateSession(session, { state: 'executing' });
+        session = await updateSession(session, {
+          state: 'executing',
+          currentDirection: direction,
+          currentAmount: amount,
+          currentMartingaleLevel: martingaleStep,
+        });
 
         let tradeResult;
         try {
@@ -252,11 +263,10 @@ async function runSessionLoop(sessionId, telegramId) {
 
         martingaleStep += 1;
         if (martingaleStep <= strategy.maxMartingalePerTrade) {
-          session = await updateSession(session, { state: 'martingale' });
-          await automationService.send('martingale_triggered', telegramId, {
-            step: martingaleStep,
-            max: strategy.maxMartingalePerTrade,
-            sessionId,
+          // Live martingale progress is shown in the Mini App via session_update (no Telegram spam).
+          session = await updateSession(session, {
+            state: 'martingale',
+            currentMartingaleLevel: martingaleStep,
           });
           await delay(600);
         }
@@ -293,11 +303,8 @@ async function runSessionLoop(sessionId, telegramId) {
       trades: session.summary?.totalTrades,
     });
 
+    // Telegram: session lifecycle only — per-trade / duplicate summary updates stay in Mini App WS.
     await automationService.send('session_completed', telegramId, {
-      summary: session.summary,
-      sessionId,
-    });
-    await automationService.send('session_summary', telegramId, {
       summary: session.summary,
       sessionId,
     });

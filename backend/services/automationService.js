@@ -1,6 +1,8 @@
 /**
  * Centralized Telegram automation — deduplicated, EN/FR.
- * Per-trade updates are delivered in-app via WebSocket; Telegram focuses on summaries and alerts.
+ * Mini App WebSocket owns live trade / martingale / progress updates.
+ * Telegram is limited to session lifecycle, critical errors, and scheduled alerts
+ * (low tokens, inactive / offline reminders, referral / deposit rewards).
  */
 
 const NotificationLog = require('../models/NotificationLog');

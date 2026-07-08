@@ -1,13 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Card from '../components/Card';
 import StrategyCard from '../components/StrategyCard';
-import SessionLiveFeed from '../components/SessionLiveFeed';
-import SessionProgress from '../components/SessionProgress';
+import SessionStatusCard from '../components/session/SessionStatusCard';
+import ProfitCard from '../components/session/ProfitCard';
+import SessionProgressCard from '../components/session/SessionProgressCard';
+import TradeHistoryCard from '../components/session/TradeHistoryCard';
 import { useTrading, STRATEGY_LABELS } from '../context/TradingContext';
 import { useAuth } from '../context/AuthContext';
 import { validateSessionTokens } from '../services/api';
 import { t } from '../i18n';
 import { openAffiliateRegistration, ensureAffiliateConfig } from '../utils/affiliateUrl';
+import { isSessionVisible } from '../utils/sessionUi';
 import styles from './Trading.module.css';
 
 const SESSION_COUNT = 12;
@@ -172,8 +175,14 @@ const Trading = () => {
         {t('workspaceEnvTag')} — {t('indicativeFiguresLabel')}
       </div>
 
-      <SessionProgress session={activeSession} />
-      <SessionLiveFeed session={activeSession} />
+      {isSessionVisible(activeSession) && (
+        <div className={styles.sessionDashboard} aria-live="polite">
+          <SessionStatusCard session={activeSession} />
+          <ProfitCard session={activeSession} />
+          <SessionProgressCard session={activeSession} />
+          <TradeHistoryCard session={activeSession} />
+        </div>
+      )}
 
       {strategyToast && <div className={styles.floatingToast}>{strategyToast}</div>}
 

@@ -67,7 +67,8 @@ async function notify(user, event, payload = {}) {
   const msg = MESSAGES[lang];
   let text = null;
 
-  // In-app WebSocket feed handles per-trade updates. Telegram is summary-only.
+  // Live trade / signal / martingale updates stay in the Mini App (WebSocket).
+  // Telegram legacy notify() is session summary + critical error only.
   const telegramEvents = new Set(['session_completed', 'session_error']);
   if (!telegramEvents.has(event)) return;
 

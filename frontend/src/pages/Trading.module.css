@@ -8,6 +8,12 @@
   min-height: 100%;
 }
 
+.sessionDashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
 /* Trading desk: room for fixed TradePanel + bottom nav */
 .deskContainer {
   padding-bottom: var(--trade-panel-stack, 250px);
