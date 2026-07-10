@@ -55,6 +55,8 @@ function serializeSession(doc) {
     currentDirection: doc.currentDirection ?? null,
     currentAmount: doc.currentAmount ?? null,
     currentMartingaleLevel: doc.currentMartingaleLevel ?? 0,
+    investmentAmount: doc.investmentAmount ?? null,
+    phaseEndsAt: doc.phaseEndsAt ?? null,
     sessionProfit: doc.sessionProfit,
     targetProfit: doc.targetProfit,
     tokenCost: doc.tokenCost,
@@ -156,8 +158,15 @@ async function runSessionLoop(sessionId, telegramId) {
 
     session = await updateSession(session, { state: 'preparing' });
     await delay(400);
-    session = await updateSession(session, { state: 'analyzing' });
+    session = await updateSession(session, {
+      state: 'analyzing',
+      phaseEndsAt: new Date(Date.now() + config.session.analyzeDelayMs),
+    });
     await delay(config.session.analyzeDelayMs);
+
+    const effectiveStrategy = session.investmentAmount
+      ? { ...strategy, baseAmount: session.investmentAmount }
+      : strategy;
 
     let sessionProfit = session.sessionProfit || 0;
     let tradeRound = 0;
@@ -177,7 +186,7 @@ async function runSessionLoop(sessionId, telegramId) {
 
       while (martingaleStep <= strategy.maxMartingalePerTrade && globalStep < MAX_LOOP_STEPS) {
         globalStep += 1;
-        const amount = computeStepAmount(strategy, martingaleStep);
+        const amount = computeStepAmount(effectiveStrategy, martingaleStep);
         if (amount == null) break;
 
         const direction = pickDirection();
@@ -234,7 +243,11 @@ async function runSessionLoop(sessionId, telegramId) {
           executedAt: new Date(),
         });
 
-        session = await updateSession(session, { state: 'waiting_result', trades: session.trades });
+        session = await updateSession(session, {
+          state: 'waiting_result',
+          trades: session.trades,
+          phaseEndsAt: new Date(Date.now() + config.session.mockTradeDelayMs),
+        });
         await delay(config.session.mockTradeDelayMs);
 
         const won = tradeResult.result === 'win';
@@ -369,7 +382,7 @@ async function validateSessionStart(telegramId, strategyId) {
   return { strategy, validation };
 }
 
-async function startSession(telegramId, { strategyId, assetId, assetPair, accountMode }) {
+async function startSession(telegramId, { strategyId, assetId, assetPair, accountMode, investmentAmount }) {
   if (runningByUser.has(telegramId)) {
     const err = new Error('A session is already in progress');
     err.code = 'SESSION_ALREADY_ACTIVE';
@@ -414,6 +427,10 @@ async function startSession(telegramId, { strategyId, assetId, assetPair, accoun
     maxSteps: strategy.tradesPerSession * (strategy.maxMartingalePerTrade + 1),
     targetProfit: strategy.targetProfit,
     tokenCost: strategy.tokenCost,
+    investmentAmount:
+      investmentAmount != null && Number.isFinite(Number(investmentAmount)) && Number(investmentAmount) > 0
+        ? Number(investmentAmount)
+        : null,
     trades: [],
     summary: { totalTrades: 0, wins: 0, losses: 0, netProfit: 0 },
   };

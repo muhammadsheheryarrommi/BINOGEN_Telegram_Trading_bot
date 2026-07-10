@@ -19,6 +19,7 @@
 .brandLogo {
   height: 72px;
   width: auto;
+  max-width: 220px;
   object-fit: contain;
   display: block;
   margin-bottom: 16px;

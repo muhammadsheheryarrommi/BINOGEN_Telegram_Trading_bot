@@ -168,7 +168,7 @@ export const TradingProvider = ({ children }) => {
     }
   };
 
-  const startSession = async ({ strategyId, assetId, assetPair }) => {
+  const startSession = async ({ strategyId, assetId, assetPair, accountMode, investmentAmount }) => {
     if (sessionStarting || isSessionActive(activeSession)) {
       throw new Error('Session already active');
     }
@@ -178,7 +178,8 @@ export const TradingProvider = ({ children }) => {
         strategyId,
         assetId,
         assetPair,
-        accountMode: user?.accountMode || 'demo',
+        accountMode: accountMode || user?.accountMode || 'demo',
+        investmentAmount,
       });
       setActiveSession(res.session);
       return res.session;

@@ -44,10 +44,13 @@ const tradingSessionSchema = new mongoose.Schema(
     tradesPerSession: { type: Number, default: 1 },
     maxMartingalePerTrade: { type: Number, default: 1 },
     maxSteps: { type: Number, default: 1 },
+    /** User-selected stake (optional); defaults to strategy baseAmount in engine */
+    investmentAmount: { type: Number, default: null },
     /** Live UI fields — already computed in the session loop; exposed for Mini App dashboard */
     currentDirection: { type: String, enum: ['call', 'put'], default: null },
     currentAmount: { type: Number, default: null },
     currentMartingaleLevel: { type: Number, default: 0 },
+    phaseEndsAt: { type: Date, default: null },
     sessionProfit: { type: Number, default: 0 },
     targetProfit: { type: Number, default: 0 },
     tokenCost: { type: Number, default: 0 },

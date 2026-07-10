@@ -1,0 +1,173 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stepHeader {
+  margin-bottom: 4px;
+}
+
+.flowTitle {
+  margin: 8px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #e8f5e9;
+}
+
+.progressDots {
+  display: flex;
+  gap: 6px;
+}
+
+.dot {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dotDone,
+.dotActive {
+  background: #00c853;
+}
+
+.introCard,
+.stepCard {
+  padding: 16px;
+}
+
+.introLead {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #9ca3af;
+}
+
+.balancePreview {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: #d1d5db;
+}
+
+.balancePreview strong {
+  color: #fff;
+}
+
+.stepHint {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: #9ca3af;
+  line-height: 1.5;
+}
+
+.modeTabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.modeTab {
+  flex: 1;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #9ca3af;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.modeActive {
+  border-color: rgba(0, 200, 83, 0.45);
+  background: rgba(0, 200, 83, 0.12);
+  color: #34d399;
+}
+
+.assetGrid,
+.amountGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.assetBtn,
+.amountBtn {
+  padding: 14px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e5e7eb;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.assetSelected,
+.amountSelected {
+  border-color: rgba(0, 200, 83, 0.5);
+  background: rgba(0, 200, 83, 0.14);
+  color: #34d399;
+}
+
+.navRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.backBtn {
+  flex-shrink: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: #9ca3af;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.primaryBtn,
+.launchBtn {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #00c853;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.launchBtn {
+  background: linear-gradient(135deg, #00c853, #00a844);
+}
+
+.primaryBtn:disabled,
+.launchBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.planStep {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.validationCard {
+  padding: 12px 14px;
+  margin-bottom: 4px;
+}
+
+.validationTitle {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #c4b5fd;
+}
+
+.validationRow {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: #9ca3af;
+}

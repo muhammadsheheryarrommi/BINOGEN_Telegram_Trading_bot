@@ -19,7 +19,7 @@ const Header = ({ onNavigate }) => {
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
-        <img src="/logo.png" alt="BINOGEN" className={styles.logoImg} />
+        <img src="/logo-transparent.png" alt="BINOGEN" className={styles.logoImg} />
       </div>
 
       <div className={styles.balanceCol}>

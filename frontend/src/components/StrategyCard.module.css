@@ -1,7 +1,26 @@
 .shell {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+
+.selectable {
+  cursor: pointer;
+}
+
+.selected .cardInner {
+  border-color: rgba(0, 200, 83, 0.5) !important;
+  box-shadow: 0 0 0 1px rgba(0, 200, 83, 0.25);
+}
+
+.cardInner {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  padding: 14px;
 }
 
 .header {
@@ -12,15 +31,23 @@
 }
 
 .name {
-  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--text-primary, #f1f5f9);
 }
 
+.emoji {
+  font-size: 20px;
+  line-height: 1;
+}
+
 .riskBadge {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
-  padding: 3px 10px;
+  padding: 3px 8px;
   border-radius: 20px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -28,23 +55,50 @@
 }
 
 .description {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-secondary, #94a3b8);
   line-height: 1.5;
   margin: 0;
 }
 
-.planMeta {
-  display: flex;
-  flex-wrap: wrap;
+.statsList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  font-size: 11px;
-  color: #9ca3af;
 }
 
-.planMeta .cost {
+.statsList li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.statValue {
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.1;
+}
+
+.tokenValue {
   color: #fbbf24;
-  font-weight: 700;
+}
+
+.statLabel {
+  margin-top: 4px;
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #9ca3af;
+  text-align: center;
 }
 
 .balanceHint {
@@ -61,7 +115,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .startBtn {

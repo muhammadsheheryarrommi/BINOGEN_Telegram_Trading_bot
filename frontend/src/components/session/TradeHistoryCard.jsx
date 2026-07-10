@@ -35,11 +35,15 @@ const TradeHistoryCard = memo(function TradeHistoryCard({ session }) {
               >
                 <div className={styles.main}>
                   <span className={styles.label}>{tradeHistoryLabel(tr)}</span>
-                  {tr.direction && (
-                    <span className={isWin ? styles.dirWin : isLoss ? styles.dirLoss : styles.dir}>
-                      {signalLabel(tr.direction)}
-                    </span>
-                  )}
+                  <div className={styles.badges}>
+                    {isWin && <span className={styles.badgeWin}>{t('tradeResultWin')}</span>}
+                    {isLoss && <span className={styles.badgeLoss}>{t('tradeResultLoss')}</span>}
+                    {tr.direction && (
+                      <span className={isWin ? styles.dirWin : isLoss ? styles.dirLoss : styles.dir}>
+                        {signalLabel(tr.direction)}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className={styles.meta}>
                   <span>{tr.assetPair || session.assetPair || '—'}</span>

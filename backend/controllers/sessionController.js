@@ -15,11 +15,15 @@ const getStrategies = async (req, res) => {
 const startSession = async (req, res) => {
   try {
     const telegramId = String(req.telegramUser.id);
-    const { strategyId, assetId, assetPair, accountMode } = req.body;
+    const { strategyId, assetId, assetPair, accountMode, investmentAmount } = req.body;
 
     if (!strategyId || !assetId) {
       return res.status(400).json({ success: false, error: 'strategyId and assetId are required' });
     }
+    const stake =
+      investmentAmount != null && Number.isFinite(Number(investmentAmount)) && Number(investmentAmount) > 0
+        ? Number(investmentAmount)
+        : null;
     if (!isDbConnected()) {
       return res.status(503).json({
         success: false,
@@ -32,6 +36,7 @@ const startSession = async (req, res) => {
       assetId,
       assetPair: assetPair || assetId,
       accountMode,
+      investmentAmount: stake,
     });
 
     return res.status(201).json({ success: true, session });

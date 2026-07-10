@@ -58,6 +58,32 @@
   margin-bottom: 4px;
 }
 
+.badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.badgeWin,
+.badgeLoss {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.badgeWin {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.15);
+}
+
+.badgeLoss {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.15);
+}
+
 .label {
   font-size: 12px;
   font-weight: 700;

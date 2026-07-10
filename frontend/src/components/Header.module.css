@@ -18,8 +18,9 @@
 }
 
 .logoImg {
-  height: 30px;
+  height: 28px;
   width: auto;
+  max-width: 140px;
   object-fit: contain;
   display: block;
 }

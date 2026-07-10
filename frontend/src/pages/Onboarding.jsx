@@ -96,7 +96,7 @@ const Onboarding = ({ onComplete }) => {
   if (!configReady) {
     return (
       <div className={styles.screen}>
-        <img src="/logo.png" alt="BINOGEN" className={styles.brandLogo} />
+        <img src="/logo-transparent.png" alt="BINOGEN" className={styles.brandLogo} />
         <p className={styles.loading}>{t('loadingApp')}</p>
       </div>
     );
@@ -107,7 +107,7 @@ const Onboarding = ({ onComplete }) => {
 
   return (
     <div className={styles.screen}>
-      <img src="/logo.png" alt="BINOGEN" className={styles.brandLogo} />
+      <img src="/logo-transparent.png" alt="BINOGEN" className={styles.brandLogo} />
       <h1 className={styles.title}>{t('onboardingSignUpTitle')}</h1>
       <p className={styles.subtitle}>{t('onboardingWelcome', { name: displayName })}</p>
       <p className={styles.lead}>{t('onboardingSubtitle')}</p>

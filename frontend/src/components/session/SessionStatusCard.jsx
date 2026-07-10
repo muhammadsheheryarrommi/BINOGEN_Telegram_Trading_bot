@@ -10,9 +10,15 @@ import {
   stateLabel,
   strategyDisplayName,
 } from '../../utils/sessionUi';
+import { usePhaseCountdown } from '../../hooks/usePhaseCountdown';
 import styles from './SessionStatusCard.module.css';
 
 const SessionStatusCard = memo(function SessionStatusCard({ session }) {
+  const showCountdown = Boolean(
+    session && ['analyzing', 'executing', 'waiting_result'].includes(session.state)
+  );
+  const secondsLeft = usePhaseCountdown(session?.phaseEndsAt, showCountdown);
+
   if (!session || session.state === 'idle') return null;
 
   const live = isSessionLive(session);
@@ -25,6 +31,8 @@ const SessionStatusCard = memo(function SessionStatusCard({ session }) {
   const amount = getCurrentAmount(session);
   const tone = signalTone(direction);
   const showSignal = Boolean(direction) && ['signal_generated', 'executing', 'waiting_result'].includes(session.state);
+  const isWin = session.state === 'win';
+  const isLoss = session.state === 'loss';
 
   return (
     <section className={styles.card} aria-label={t('sessionStatusTitle')}>
@@ -33,12 +41,16 @@ const SessionStatusCard = memo(function SessionStatusCard({ session }) {
           <p className={styles.eyebrow}>{t('sessionStrategyLabel')}</p>
           <h3 className={styles.strategy}>{strategyName}</h3>
         </div>
-        {live && (
-          <span className={styles.liveBadge}>
-            <span className={styles.liveDot} />
-            {t('sessionLiveBadge')}
-          </span>
-        )}
+        <div className={styles.badges}>
+          {isWin && <span className={styles.resultWin}>{t('tradeResultWin')}</span>}
+          {isLoss && <span className={styles.resultLoss}>{t('tradeResultLoss')}</span>}
+          {live && !isWin && !isLoss && (
+            <span className={styles.liveBadge}>
+              <span className={styles.liveDot} />
+              {t('sessionLiveBadge')}
+            </span>
+          )}
+        </div>
       </div>
 
       {session.assetPair && <p className={styles.pair}>{session.assetPair}</p>}
@@ -61,6 +73,11 @@ const SessionStatusCard = memo(function SessionStatusCard({ session }) {
       <div className={styles.statusBlock}>
         <span className={styles.label}>{t('sessionCurrentStatus')}</span>
         <p className={styles.statusText}>{stateLabel(session.state, mgLevel)}</p>
+        {showCountdown && secondsLeft != null && (
+          <p className={styles.countdown}>
+            {t('sessionCountdown')}: <strong>{secondsLeft}s</strong>
+          </p>
+        )}
       </div>
 
       <div className={styles.signalRow}>
