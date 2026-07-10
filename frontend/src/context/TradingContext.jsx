@@ -11,6 +11,7 @@ import {
   syncBalances,
 } from '../services/api';
 import { createTradingSocket } from '../services/ws';
+import { dismissSession } from '../utils/sessionUi';
 
 const TradingContext = createContext(null);
 
@@ -210,10 +211,14 @@ export const TradingProvider = ({ children }) => {
         accountMode: user?.accountMode || 'demo',
         partnerLinked: user?.partnerLinked ?? false,
         hasTelegram,
-        startSession,
-        refreshSession,
-        toggleAccountMode,
-        runOnboard,
+    startSession,
+    refreshSession,
+    toggleAccountMode,
+    runOnboard,
+    dismissSessionView: () => {
+      if (activeSession?.id) dismissSession(activeSession.id);
+      setActiveSession(null);
+    },
       }}
     >
       {children}

@@ -75,11 +75,6 @@ export const getSessionHistory = async (limit = 10) => {
   return response.data;
 };
 
-export const executeManualTrade = async (payload) => {
-  const response = await api.post('/trading/execute', payload, { headers: telegramHeaders() });
-  return response.data;
-};
-
 export const getTradingStatus = async () => {
   const response = await api.get('/trading/status');
   return response.data;

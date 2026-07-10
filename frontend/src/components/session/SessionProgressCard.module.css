@@ -104,6 +104,17 @@
   color: #f87171;
 }
 
+.newSessionBtn {
+  margin-top: 12px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  background: #00c853;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
 @keyframes pulse {
   0%,
   100% {

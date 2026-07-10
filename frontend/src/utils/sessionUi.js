@@ -23,7 +23,37 @@ export function isSessionLive(session) {
 }
 
 export function isSessionVisible(session) {
-  return Boolean(session?.state && session.state !== 'idle');
+  if (!session?.state || session.state === 'idle') return false;
+  if (isSessionDismissed(session)) return false;
+  return true;
+}
+
+const DISMISS_KEY = 'binogen_dismissed_session';
+
+export function dismissSession(sessionId) {
+  if (!sessionId) return;
+  try {
+    sessionStorage.setItem(DISMISS_KEY, String(sessionId));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function clearDismissedSession() {
+  try {
+    sessionStorage.removeItem(DISMISS_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function isSessionDismissed(session) {
+  if (!session?.id) return false;
+  try {
+    return sessionStorage.getItem(DISMISS_KEY) === String(session.id);
+  } catch {
+    return false;
+  }
 }
 
 export function strategyDisplayName(strategyId) {

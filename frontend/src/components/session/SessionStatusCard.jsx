@@ -15,7 +15,7 @@ import styles from './SessionStatusCard.module.css';
 
 const SessionStatusCard = memo(function SessionStatusCard({ session }) {
   const showCountdown = Boolean(
-    session && ['analyzing', 'executing', 'waiting_result'].includes(session.state)
+    session && ['signal_generated', 'analyzing', 'executing', 'waiting_result'].includes(session.state)
   );
   const secondsLeft = usePhaseCountdown(session?.phaseEndsAt, showCountdown);
 

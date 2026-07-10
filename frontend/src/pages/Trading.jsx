@@ -10,7 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { validateSessionTokens } from '../services/api';
 import { t } from '../i18n';
 import { openAffiliateRegistration, ensureAffiliateConfig } from '../utils/affiliateUrl';
-import { isSessionVisible } from '../utils/sessionUi';
+import { clearDismissedSession, isSessionVisible } from '../utils/sessionUi';
 import styles from './Trading.module.css';
 
 const Trading = () => {
@@ -30,6 +30,7 @@ const Trading = () => {
     sessionStarting,
     modeSwitching,
     onboarding,
+    dismissSessionView,
   } = useTrading();
   const { user } = useAuth();
 
@@ -125,6 +126,7 @@ const Trading = () => {
         investmentAmount,
         accountMode: mode,
       });
+      clearDismissedSession();
       setShowDemoCalibration(false);
       showStrategyToast(
         t('sessionStartedDeduction', {
@@ -170,6 +172,7 @@ const Trading = () => {
   }
 
   const sessionActive = isSessionVisible(activeSession);
+  const sessionCompleted = activeSession?.state === 'completed';
 
   return (
     <div className={styles.container}>
@@ -183,12 +186,15 @@ const Trading = () => {
         <div className={styles.sessionDashboard} aria-live="polite">
           <SessionStatusCard session={activeSession} />
           <ProfitCard session={activeSession} />
-          <SessionProgressCard session={activeSession} />
+          <SessionProgressCard
+            session={activeSession}
+            onStartNew={sessionCompleted ? dismissSessionView : null}
+          />
           <TradeHistoryCard session={activeSession} />
         </div>
       )}
 
-      {showDemoCalibration && !sessionBusy && (
+      {showDemoCalibration && sessionCompleted && activeSession?.accountMode === 'demo' && (
         <DemoCalibrationCard
           onSwitchReal={
             hasAffiliateFunding
@@ -202,7 +208,7 @@ const Trading = () => {
         />
       )}
 
-      {!sessionBusy && (
+      {!sessionActive && !sessionBusy && (
         <TradingFlowWizard
           assets={apiAssets}
           strategies={strategyList}

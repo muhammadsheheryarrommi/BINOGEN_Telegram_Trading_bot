@@ -198,6 +198,7 @@ async function runSessionLoop(sessionId, telegramId) {
           currentDirection: direction,
           currentAmount: amount,
           currentMartingaleLevel: martingaleStep,
+          phaseEndsAt: new Date(Date.now() + 400),
         });
 
         await delay(400);
@@ -206,6 +207,7 @@ async function runSessionLoop(sessionId, telegramId) {
           currentDirection: direction,
           currentAmount: amount,
           currentMartingaleLevel: martingaleStep,
+          phaseEndsAt: new Date(Date.now() + 60 * 1000),
         });
 
         let tradeResult;
@@ -473,10 +475,20 @@ async function startSession(telegramId, { strategyId, assetId, assetPair, accoun
 }
 
 async function getActiveSession(telegramId) {
-  const session = await TradingSession.findOne({
+  let session = await TradingSession.findOne({
     telegramId,
     state: { $in: ACTIVE_STATES },
   }).sort({ createdAt: -1 });
+
+  if (!session) {
+    const recentCutoff = new Date(Date.now() - 30 * 60 * 1000);
+    session = await TradingSession.findOne({
+      telegramId,
+      state: 'completed',
+      completedAt: { $gte: recentCutoff },
+    }).sort({ completedAt: -1 });
+  }
+
   if (!session) return null;
   return serializeSession(session.toObject());
 }

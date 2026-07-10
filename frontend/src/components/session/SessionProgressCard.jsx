@@ -9,7 +9,7 @@ import {
 } from '../../utils/sessionUi';
 import styles from './SessionProgressCard.module.css';
 
-const SessionProgressCard = memo(function SessionProgressCard({ session }) {
+const SessionProgressCard = memo(function SessionProgressCard({ session, onStartNew }) {
   if (!session || session.state === 'idle') return null;
 
   const progress = getTradeProgress(session);
@@ -63,6 +63,11 @@ const SessionProgressCard = memo(function SessionProgressCard({ session }) {
             {t('sessionStrategyLabel')}: {strategyDisplayName(session.strategyId)}
           </p>
           {session.error && <p className={styles.error}>{session.error}</p>}
+          {onStartNew && (
+            <button type="button" className={styles.newSessionBtn} onClick={onStartNew}>
+              {t('tradingFlowStart')}
+            </button>
+          )}
         </div>
       )}
     </section>
