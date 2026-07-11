@@ -33,6 +33,7 @@ const Trading = () => {
     dismissSessionView,
     runOnboard,
     onboardError,
+    refreshAssets,
   } = useTrading();
   const { user } = useAuth();
 
@@ -244,6 +245,7 @@ const Trading = () => {
           partnerLinked={partnerLinked}
           linking={linking || onboarding}
           onRetryLink={handleRetryPartnerLink}
+          onRefreshAssets={refreshAssets}
           disabled={!hasTelegram}
         />
       )}

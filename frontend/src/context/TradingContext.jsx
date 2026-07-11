@@ -51,6 +51,16 @@ export const TradingProvider = ({ children }) => {
     }
   }, [hasTelegram]);
 
+  const refreshAssets = useCallback(async () => {
+    if (!hasTelegram || !user?.partnerLinked) return;
+    try {
+      const assetsRes = await fetchPartnerAssets();
+      setAssets(Array.isArray(assetsRes.assets) ? assetsRes.assets : []);
+    } catch {
+      /* keep previous list on transient failure */
+    }
+  }, [hasTelegram, user?.partnerLinked]);
+
   const runOnboard = useCallback(async () => {
     if (!hasTelegram) return null;
     setOnboarding(true);
@@ -102,12 +112,7 @@ export const TradingProvider = ({ children }) => {
         }
 
         if (hasTelegram && user?.partnerLinked) {
-          try {
-            const assetsRes = await fetchPartnerAssets();
-            if (mounted) setAssets(assetsRes.assets || []);
-          } catch {
-            /* ignore */
-          }
+          await refreshAssets();
           await refreshSession();
         }
       } finally {
@@ -117,7 +122,16 @@ export const TradingProvider = ({ children }) => {
     return () => {
       mounted = false;
     };
-  }, [hasTelegram, user?.partnerLinked, user?.telegramId, runOnboard, refreshSession]);
+  }, [hasTelegram, user?.partnerLinked, user?.telegramId, runOnboard, refreshSession, refreshAssets]);
+
+  // Auto-refresh live asset list so unavailable / low-payout assets drop out.
+  useEffect(() => {
+    if (!hasTelegram || !user?.partnerLinked) return undefined;
+    const id = window.setInterval(() => {
+      refreshAssets();
+    }, 45000);
+    return () => window.clearInterval(id);
+  }, [hasTelegram, user?.partnerLinked, refreshAssets]);
 
   useEffect(() => {
     if (!hasTelegram) return undefined;
@@ -211,14 +225,15 @@ export const TradingProvider = ({ children }) => {
         accountMode: user?.accountMode || 'demo',
         partnerLinked: user?.partnerLinked ?? false,
         hasTelegram,
-    startSession,
-    refreshSession,
-    toggleAccountMode,
-    runOnboard,
-    dismissSessionView: () => {
-      if (activeSession?.id) dismissSession(activeSession.id);
-      setActiveSession(null);
-    },
+        startSession,
+        refreshSession,
+        refreshAssets,
+        toggleAccountMode,
+        runOnboard,
+        dismissSessionView: () => {
+          if (activeSession?.id) dismissSession(activeSession.id);
+          setActiveSession(null);
+        },
       }}
     >
       {children}

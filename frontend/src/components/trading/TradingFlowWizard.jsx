@@ -1,10 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Card from '../Card';
 import StrategyCard from '../StrategyCard';
 import { t } from '../../i18n';
 import styles from './TradingFlowWizard.module.css';
 
 export const QUICK_INVESTMENT_AMOUNTS = [1, 1.5, 2, 2.5, 5, 10];
+export const DANGEROUS_AMOUNTS = new Set([5, 10]);
+export const MIN_PAYOUT_PERCENT = 80;
 
 const STEPS = ['intro', 'account', 'asset', 'amount', 'plan'];
 
@@ -23,6 +25,7 @@ const TradingFlowWizard = ({
   partnerLinked = true,
   linking = false,
   onRetryLink,
+  onRefreshAssets,
   disabled,
 }) => {
   const [stepIndex, setStepIndex] = useState(0);
@@ -32,8 +35,9 @@ const TradingFlowWizard = ({
   const needsPartnerLink = !partnerLinked;
 
   const assetList = useMemo(() => {
-    if (assets?.length) {
-      return assets.map((a) => {
+    if (!assets?.length) return [];
+    return assets
+      .map((a) => {
         const raw = a.payout ?? a.max_payout ?? a.payoutPercent ?? null;
         const payout = raw != null && Number.isFinite(Number(raw)) ? Math.round(Number(raw)) : null;
         return {
@@ -41,20 +45,24 @@ const TradingFlowWizard = ({
           pair: a.pair || a.symbol || a.name || String(a.id),
           payout,
         };
-      });
-    }
-    return [
-      { id: '6', pair: 'EUR/USD', payout: 89 },
-      { id: '1', pair: 'GBP/USD', payout: 88 },
-      { id: '2', pair: 'USD/JPY', payout: 87 },
-      { id: '3', pair: 'EUR/USD OTC', payout: 91 },
-    ];
+      })
+      .filter((a) => a.payout != null && a.payout > MIN_PAYOUT_PERCENT)
+      .sort((a, b) => (b.payout || 0) - (a.payout || 0));
   }, [assets]);
+
+  // Drop selection if the asset left the live list.
+  useEffect(() => {
+    if (!selectedAssetId) return;
+    if (!assetList.some((a) => a.id === selectedAssetId)) {
+      setSelectedAssetId(assetList[0]?.id || null);
+    }
+  }, [assetList, selectedAssetId]);
 
   const resolvedAssetId = selectedAssetId || assetList[0]?.id;
   const resolvedPlanId = selectedPlanId || strategies[0]?.id;
   const selectedPlan = strategies.find((s) => s.id === resolvedPlanId);
   const selectedValidation = resolvedPlanId ? validationByStrategy[resolvedPlanId] : null;
+  const isDangerousAmount = DANGEROUS_AMOUNTS.has(selectedAmount);
 
   const step = STEPS[stepIndex];
   const canBack = stepIndex > 0 && step !== 'intro';
@@ -64,7 +72,8 @@ const TradingFlowWizard = ({
 
   const handleLaunch = () => {
     if (!selectedPlan || disabled || needsPartnerLink || sessionBusy || sessionStarting) return;
-    const asset = assetList.find((a) => a.id === resolvedAssetId) || assetList[0];
+    const asset = assetList.find((a) => a.id === resolvedAssetId);
+    if (!asset) return;
     onStartSession({
       strategy: selectedPlan,
       assetId: asset.id,
@@ -168,27 +177,48 @@ const TradingFlowWizard = ({
 
       {step === 'asset' && (
         <Card className={styles.stepCard}>
-          <p className={styles.stepHint}>{t('tradingFlowAssetHint')}</p>
-          <div className={styles.assetGrid}>
-            {assetList.map((a) => (
+          <div className={styles.assetHeader}>
+            <p className={styles.stepHint}>{t('tradingFlowAssetHint', { min: MIN_PAYOUT_PERCENT })}</p>
+            {onRefreshAssets && (
               <button
-                key={a.id}
                 type="button"
-                className={`${styles.assetBtn} ${resolvedAssetId === a.id ? styles.assetSelected : ''}`}
-                onClick={() => setSelectedAssetId(a.id)}
+                className={styles.refreshBtn}
+                onClick={onRefreshAssets}
+                disabled={needsPartnerLink}
               >
-                <span className={styles.assetPair}>{a.pair}</span>
-                <span className={styles.assetPayout}>
-                  {a.payout != null ? `${a.payout}%` : '—'}
-                </span>
+                {t('tradingFlowRefreshAssets')}
               </button>
-            ))}
+            )}
           </div>
+          {assetList.length === 0 ? (
+            <p className={styles.emptyAssets}>
+              {needsPartnerLink ? t('tradingFlowAssetsNeedLink') : t('tradingFlowNoAssets')}
+            </p>
+          ) : (
+            <div className={styles.assetGrid}>
+              {assetList.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  className={`${styles.assetBtn} ${resolvedAssetId === a.id ? styles.assetSelected : ''}`}
+                  onClick={() => setSelectedAssetId(a.id)}
+                >
+                  <span className={styles.assetPair}>{a.pair}</span>
+                  <span className={styles.assetPayout}>{a.payout}%</span>
+                </button>
+              ))}
+            </div>
+          )}
           <div className={styles.navRow}>
             <button type="button" className={styles.backBtn} onClick={goBack}>
               {t('back')}
             </button>
-            <button type="button" className={styles.primaryBtn} onClick={goNext}>
+            <button
+              type="button"
+              className={styles.primaryBtn}
+              onClick={goNext}
+              disabled={assetList.length === 0}
+            >
               {t('continue')}
             </button>
           </div>
@@ -199,17 +229,24 @@ const TradingFlowWizard = ({
         <Card className={styles.stepCard}>
           <p className={styles.stepHint}>{t('tradingFlowAmountHint')}</p>
           <div className={styles.amountGrid}>
-            {QUICK_INVESTMENT_AMOUNTS.map((amt) => (
-              <button
-                key={amt}
-                type="button"
-                className={`${styles.amountBtn} ${selectedAmount === amt ? styles.amountSelected : ''}`}
-                onClick={() => setSelectedAmount(amt)}
-              >
-                ${amt}
-              </button>
-            ))}
+            {QUICK_INVESTMENT_AMOUNTS.map((amt) => {
+              const dangerous = DANGEROUS_AMOUNTS.has(amt);
+              return (
+                <button
+                  key={amt}
+                  type="button"
+                  className={`${styles.amountBtn} ${selectedAmount === amt ? styles.amountSelected : ''} ${dangerous ? styles.amountDanger : ''}`}
+                  onClick={() => setSelectedAmount(amt)}
+                >
+                  <span className={styles.amountValue}>${amt}</span>
+                  {dangerous && <span className={styles.dangerTag}>{t('amountDangerLabel')}</span>}
+                </button>
+              );
+            })}
           </div>
+          {isDangerousAmount && (
+            <p className={styles.dangerHint}>{t('amountDangerHint')}</p>
+          )}
           <div className={styles.navRow}>
             <button type="button" className={styles.backBtn} onClick={goBack}>
               {t('back')}

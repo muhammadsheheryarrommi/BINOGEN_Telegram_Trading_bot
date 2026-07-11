@@ -169,6 +169,11 @@ const setAccountMode = async (req, res, next) => {
   }
 };
 
+const MIN_ASSET_PAYOUT = Math.max(
+  0,
+  Math.min(100, parseInt(process.env.MIN_ASSET_PAYOUT_PERCENT || '80', 10) || 80)
+);
+
 const getAssets = async (req, res, next) => {
   try {
     const telegramId = String(req.telegramUser.id);
@@ -177,7 +182,24 @@ const getAssets = async (req, res, next) => {
       return res.status(400).json({ success: false, error: 'Partner onboarding required for live assets' });
     }
     const data = await partnerApi.fetchAssets(user);
-    return res.status(200).json({ success: true, assets: data.assets || [], mockMode: partnerApi.isMockMode() });
+    const raw = Array.isArray(data.assets) ? data.assets : [];
+    // Only return available assets meeting the payout threshold (default 80%+).
+    const assets = raw
+      .map((a) => {
+        const payoutRaw = a.payout ?? a.max_payout ?? a.payoutPercent;
+        const payout = payoutRaw != null && Number.isFinite(Number(payoutRaw)) ? Math.round(Number(payoutRaw)) : null;
+        return { ...a, payout };
+      })
+      .filter((a) => a.payout != null && a.payout > MIN_ASSET_PAYOUT)
+      .sort((a, b) => (b.payout || 0) - (a.payout || 0));
+
+    return res.status(200).json({
+      success: true,
+      assets,
+      minPayout: MIN_ASSET_PAYOUT,
+      scanned: raw.length,
+      mockMode: partnerApi.isMockMode(),
+    });
   } catch (err) {
     next(err);
   }
