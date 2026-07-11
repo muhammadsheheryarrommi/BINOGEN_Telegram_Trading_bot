@@ -33,12 +33,22 @@ const TradingFlowWizard = ({
 
   const assetList = useMemo(() => {
     if (assets?.length) {
-      return assets.map((a) => ({
-        id: String(a.id),
-        pair: a.pair || a.symbol || a.name || String(a.id),
-      }));
+      return assets.map((a) => {
+        const raw = a.payout ?? a.max_payout ?? a.payoutPercent ?? null;
+        const payout = raw != null && Number.isFinite(Number(raw)) ? Math.round(Number(raw)) : null;
+        return {
+          id: String(a.id),
+          pair: a.pair || a.symbol || a.name || String(a.id),
+          payout,
+        };
+      });
     }
-    return [{ id: '6', pair: 'EUR/USD' }];
+    return [
+      { id: '6', pair: 'EUR/USD', payout: 89 },
+      { id: '1', pair: 'GBP/USD', payout: 88 },
+      { id: '2', pair: 'USD/JPY', payout: 87 },
+      { id: '3', pair: 'EUR/USD OTC', payout: 91 },
+    ];
   }, [assets]);
 
   const resolvedAssetId = selectedAssetId || assetList[0]?.id;
@@ -167,7 +177,10 @@ const TradingFlowWizard = ({
                 className={`${styles.assetBtn} ${resolvedAssetId === a.id ? styles.assetSelected : ''}`}
                 onClick={() => setSelectedAssetId(a.id)}
               >
-                {a.pair}
+                <span className={styles.assetPair}>{a.pair}</span>
+                <span className={styles.assetPayout}>
+                  {a.payout != null ? `${a.payout}%` : '—'}
+                </span>
               </button>
             ))}
           </div>

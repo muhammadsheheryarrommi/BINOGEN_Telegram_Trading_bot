@@ -139,6 +139,33 @@
   font-weight: 600;
 }
 
+.assetBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+
+.assetPair {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e5e7eb;
+  min-width: 0;
+}
+
+.assetPayout {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #00c853;
+  letter-spacing: 0.02em;
+}
+
+.assetSelected .assetPayout {
+  color: #34d399;
+}
+
 .assetSelected,
 .amountSelected {
   border-color: rgba(0, 200, 83, 0.5);
