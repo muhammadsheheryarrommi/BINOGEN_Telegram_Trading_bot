@@ -71,10 +71,14 @@ async function request(method, url, body = null, headers = {}) {
         data = {};
       }
       if (!res.ok) {
-        throw new PartnerApiError(
-          parseErrorMessage(data, `Partner API HTTP ${res.status}`),
-          res.status >= 500 ? 503 : res.status
-        );
+        const msg = parseErrorMessage(data, `Partner API HTTP ${res.status}`);
+        logger.warn('partner', 'Partner API error response', {
+          url,
+          status: res.status,
+          message: msg,
+          email: body?.email || null,
+        });
+        throw new PartnerApiError(msg, res.status >= 500 ? 503 : res.status);
       }
       return data;
     } catch (err) {
@@ -195,6 +199,7 @@ const registerUser = safeWrap(async (payload) => {
     body,
     partnerHeaders(partnerToken)
   );
+  logger.info('partner', 'User registered', { email: payload.email, telegramId: payload.telegramId });
   return normalizeUserAuthResponse(data);
 });
 

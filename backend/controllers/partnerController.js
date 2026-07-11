@@ -13,7 +13,9 @@ const onboardPartner = async (req, res, next) => {
     const username = req.telegramUser.username || null;
     const language = (req.telegramUser.language_code || 'en').startsWith('fr') ? 'fr' : 'en';
     const emailDomain = config.partner.userEmailDomain || 'binogenbot.com';
-    const email = `tg_${telegramId}@${emailDomain}`;
+    // Pocket Option validates email format strictly — avoid fake TLDs and odd prefixes.
+    const email = `user${telegramId}@${emailDomain}`;
+    logger.info('partner', 'Onboard attempt', { telegramId, email });
     const refId = config.partner.refId;
 
     if (!isDbConnected()) {
