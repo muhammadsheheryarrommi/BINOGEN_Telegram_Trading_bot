@@ -39,6 +39,8 @@ function loadConfig() {
       wsUrl: process.env.POCKET_WS_URL?.trim() || 'https://ws.partners-po.com',
       requestTimeoutMs: parseInt(process.env.PARTNER_REQUEST_TIMEOUT_MS || '15000', 10),
       maxRetries: Math.min(parseInt(process.env.PARTNER_MAX_RETRIES || '2', 10), 5),
+      // Pocket Option rejects fake TLDs like .workspace — use a real domain.
+      userEmailDomain: (process.env.PARTNER_USER_EMAIL_DOMAIN || 'binogenbot.com').trim().replace(/^@/, ''),
       mockMode,
       configured: partnerConfigured,
       forceMock,

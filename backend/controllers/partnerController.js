@@ -12,7 +12,8 @@ const onboardPartner = async (req, res, next) => {
     const telegramId = String(req.telegramUser.id);
     const username = req.telegramUser.username || null;
     const language = (req.telegramUser.language_code || 'en').startsWith('fr') ? 'fr' : 'en';
-    const email = `tg_${telegramId}@binogen.workspace`;
+    const emailDomain = config.partner.userEmailDomain || 'binogenbot.com';
+    const email = `tg_${telegramId}@${emailDomain}`;
     const refId = config.partner.refId;
 
     if (!isDbConnected()) {
