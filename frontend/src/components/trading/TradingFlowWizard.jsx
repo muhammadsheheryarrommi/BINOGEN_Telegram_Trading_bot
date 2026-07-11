@@ -20,12 +20,16 @@ const TradingFlowWizard = ({
   modeSwitching,
   onModeSwitch,
   onStartSession,
+  partnerLinked = true,
+  linking = false,
+  onRetryLink,
   disabled,
 }) => {
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedAssetId, setSelectedAssetId] = useState(null);
   const [selectedAmount, setSelectedAmount] = useState(QUICK_INVESTMENT_AMOUNTS[0]);
   const [selectedPlanId, setSelectedPlanId] = useState(null);
+  const needsPartnerLink = !partnerLinked;
 
   const assetList = useMemo(() => {
     if (assets?.length) {
@@ -49,7 +53,7 @@ const TradingFlowWizard = ({
   const goBack = () => setStepIndex((i) => Math.max(i - 1, 0));
 
   const handleLaunch = () => {
-    if (!selectedPlan || disabled || sessionBusy || sessionStarting) return;
+    if (!selectedPlan || disabled || needsPartnerLink || sessionBusy || sessionStarting) return;
     const asset = assetList.find((a) => a.id === resolvedAssetId) || assetList[0];
     onStartSession({
       strategy: selectedPlan,
@@ -81,6 +85,23 @@ const TradingFlowWizard = ({
           {step === 'plan' && t('tradingFlowPlan')}
         </h2>
       </div>
+
+      {needsPartnerLink && (
+        <Card className={styles.linkWarn}>
+          <p className={styles.linkWarnTitle}>{t('partnerLinkRequiredTitle')}</p>
+          <p className={styles.linkWarnText}>{t('partnerLinkRequiredBody')}</p>
+          {onRetryLink && (
+            <button
+              type="button"
+              className={styles.retryBtn}
+              onClick={onRetryLink}
+              disabled={linking}
+            >
+              {linking ? t('loadingPartner') : t('partnerLinkRetry')}
+            </button>
+          )}
+        </Card>
+      )}
 
       {step === 'intro' && (
         <Card className={styles.introCard}>
@@ -228,13 +249,18 @@ const TradingFlowWizard = ({
               onClick={handleLaunch}
               disabled={
                 disabled ||
+                needsPartnerLink ||
                 sessionBusy ||
                 sessionStarting ||
                 !selectedPlan ||
                 (tokenBalance != null && tokenBalance < (selectedPlan?.tokenCost ?? 0))
               }
             >
-              {sessionStarting ? t('sessionInProgress') : t('tradingFlowLaunch')}
+              {sessionStarting
+                ? t('sessionInProgress')
+                : needsPartnerLink
+                  ? t('partnerLinkRequiredTitle')
+                  : t('tradingFlowLaunch')}
             </button>
           </div>
         </div>

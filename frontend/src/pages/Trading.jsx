@@ -31,6 +31,8 @@ const Trading = () => {
     modeSwitching,
     onboarding,
     dismissSessionView,
+    runOnboard,
+    onboardError,
   } = useTrading();
   const { user } = useAuth();
 
@@ -39,6 +41,7 @@ const Trading = () => {
   const [validationByStrategy, setValidationByStrategy] = useState({});
   const [hasAffiliateFunding, setHasAffiliateFunding] = useState(false);
   const [showDemoCalibration, setShowDemoCalibration] = useState(false);
+  const [linking, setLinking] = useState(false);
   const toastTimerRef = useRef(null);
   const prevSessionRef = useRef(null);
 
@@ -97,6 +100,23 @@ const Trading = () => {
       await toggleAccountMode(demo ? 'demo' : 'real');
     }
     setPracticeMode(demo);
+  };
+
+  const handleRetryPartnerLink = async () => {
+    if (linking) return;
+    setLinking(true);
+    try {
+      const res = await runOnboard();
+      if (res?.user?.partnerLinked) {
+        showStrategyToast(t('partnerLinkSuccess'));
+      } else {
+        showStrategyToast(onboardError || t('partnerLinkFailed'));
+      }
+    } catch (err) {
+      showStrategyToast(err?.response?.data?.error || err.message || t('partnerLinkFailed'));
+    } finally {
+      setLinking(false);
+    }
   };
 
   const handleStartSession = async ({ strategy, assetId, assetPair, investmentAmount, accountMode: mode }) => {
@@ -221,7 +241,10 @@ const Trading = () => {
           modeSwitching={modeSwitching}
           onModeSwitch={handleModeSwitch}
           onStartSession={handleStartSession}
-          disabled={!hasTelegram || !partnerLinked}
+          partnerLinked={partnerLinked}
+          linking={linking || onboarding}
+          onRetryLink={handleRetryPartnerLink}
+          disabled={!hasTelegram}
         />
       )}
 

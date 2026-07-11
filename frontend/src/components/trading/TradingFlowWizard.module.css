@@ -37,6 +37,42 @@
   padding: 16px;
 }
 
+.linkWarn {
+  padding: 14px;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.1);
+}
+
+.linkWarnTitle {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+.linkWarnText {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #d1d5db;
+}
+
+.retryBtn {
+  width: 100%;
+  padding: 11px;
+  border-radius: 10px;
+  background: rgba(251, 191, 36, 0.2);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fbbf24;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.retryBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .introLead {
   margin: 0 0 12px;
   font-size: 14px;
