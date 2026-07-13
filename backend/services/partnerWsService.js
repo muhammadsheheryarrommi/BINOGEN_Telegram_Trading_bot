@@ -6,6 +6,7 @@
 const { io } = require('socket.io-client');
 const { config } = require('../config/env');
 const logger = require('../utils/logger');
+const { resolveAssetPayout } = require('../utils/payout');
 const { PartnerApiError } = require('./partnerErrors');
 
 const DEFAULT_WS_ORIGIN = 'https://ws.partners-po.com';
@@ -26,6 +27,23 @@ function decodePayload(payload) {
     return payload;
   }
   return null;
+}
+
+function extractAssetsArray(decoded) {
+  if (!decoded) return [];
+  if (Array.isArray(decoded)) return decoded;
+  if (Array.isArray(decoded.assets)) return decoded.assets;
+  if (Array.isArray(decoded.data)) return decoded.data;
+  if (Array.isArray(decoded.list)) return decoded.list;
+  return [];
+}
+
+function isAssetAvailable(item) {
+  const until = Number(item?.scheduled_until ?? 0);
+  if (!Number.isFinite(until) || until <= 0) return true;
+  // scheduled_until = planned disconnect time — available until then
+  const nowSec = Math.floor(Date.now() / 1000);
+  return until > nowSec;
 }
 
 function wsOrigin() {
@@ -97,12 +115,13 @@ function mapAsset(item) {
     id: symbol || String(item.id),
     symbol,
     pair,
-    payout: item.payout ?? item.max_payout ?? 85,
+    payout: resolveAssetPayout(item),
     otc: /_otc$/i.test(symbol),
     category: item.type === 'currency' ? 'forex' : item.type || 'other',
     digits: item.digits,
     minTimeframe: item.min_timeframe,
     maxTimeframe: item.max_timeframe,
+    available: isAssetAvailable(item),
   };
 }
 
@@ -116,9 +135,16 @@ async function fetchAssetsList(credentials) {
       socket.once('common.assets_list', (payload) => {
         clearTimeout(timer);
         try {
-          const list = decodePayload(payload);
-          const assets = Array.isArray(list) ? list.map(mapAsset) : [];
-          resolve({ success: true, assets });
+          const decoded = decodePayload(payload);
+          const list = extractAssetsArray(decoded);
+          const assets = list.filter(isAssetAvailable).map(mapAsset);
+          if (!assets.length) {
+            logger.warn('partner-ws', 'Assets list empty or unparseable', {
+              decodedType: decoded == null ? 'null' : Array.isArray(decoded) ? 'array' : typeof decoded,
+              rawCount: list.length,
+            });
+          }
+          resolve({ success: true, assets, scanned: list.length });
         } catch (err) {
           reject(new PartnerApiError('Failed to parse assets list', 502));
         }

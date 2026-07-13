@@ -17,6 +17,7 @@ const Trading = () => {
   const { hasTelegram } = useAuth();
   const {
     assets: apiAssets,
+    assetsError,
     strategies: apiStrategies,
     activeSession,
     displayBalance,
@@ -246,6 +247,7 @@ const Trading = () => {
           linking={linking || onboarding}
           onRetryLink={handleRetryPartnerLink}
           onRefreshAssets={refreshAssets}
+          assetsError={assetsError}
           disabled={!hasTelegram}
         />
       )}

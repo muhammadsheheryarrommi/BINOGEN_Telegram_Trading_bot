@@ -8,6 +8,27 @@ export const QUICK_INVESTMENT_AMOUNTS = [1, 1.5, 2, 2.5, 5, 10];
 export const DANGEROUS_AMOUNTS = new Set([5, 10]);
 export const MIN_PAYOUT_PERCENT = 80;
 
+/** Normalize payout to 0–100 integer percent (handles 0.89 → 89). */
+function normalizePayoutPercent(value) {
+  if (value == null || value === '') return null;
+  const cleaned = String(value).replace(/%/g, '').trim();
+  let n = Number(cleaned);
+  if (!Number.isFinite(n) || n < 0) return null;
+  if (n > 0 && n <= 1) n *= 100;
+  if (n > 100) return null;
+  return Math.round(n);
+}
+
+function resolvePayout(asset) {
+  const candidates = [asset?.payout, asset?.max_payout, asset?.maxPayout, asset?.payoutPercent];
+  let best = null;
+  for (const c of candidates) {
+    const n = normalizePayoutPercent(c);
+    if (n != null && (best == null || n > best)) best = n;
+  }
+  return best;
+}
+
 const STEPS = ['intro', 'account', 'asset', 'amount', 'plan'];
 
 const TradingFlowWizard = ({
@@ -26,6 +47,7 @@ const TradingFlowWizard = ({
   linking = false,
   onRetryLink,
   onRefreshAssets,
+  assetsError = null,
   disabled,
 }) => {
   const [stepIndex, setStepIndex] = useState(0);
@@ -38,23 +60,25 @@ const TradingFlowWizard = ({
     if (!assets?.length) return [];
     return assets
       .map((a) => {
-        const raw = a.payout ?? a.max_payout ?? a.payoutPercent ?? null;
-        const payout = raw != null && Number.isFinite(Number(raw)) ? Math.round(Number(raw)) : null;
+        const payout = resolvePayout(a);
         return {
           id: String(a.id),
           pair: a.pair || a.symbol || a.name || String(a.id),
           payout,
         };
       })
-      .filter((a) => a.payout != null && a.payout > MIN_PAYOUT_PERCENT)
+      .filter((a) => a.payout != null && a.payout >= MIN_PAYOUT_PERCENT)
       .sort((a, b) => (b.payout || 0) - (a.payout || 0));
   }, [assets]);
 
-  // Drop selection if the asset left the live list.
+  // Drop selection if the asset left the live list; auto-pick first when empty.
   useEffect(() => {
-    if (!selectedAssetId) return;
-    if (!assetList.some((a) => a.id === selectedAssetId)) {
-      setSelectedAssetId(assetList[0]?.id || null);
+    if (!assetList.length) {
+      if (selectedAssetId) setSelectedAssetId(null);
+      return;
+    }
+    if (!selectedAssetId || !assetList.some((a) => a.id === selectedAssetId)) {
+      setSelectedAssetId(assetList[0].id);
     }
   }, [assetList, selectedAssetId]);
 
@@ -192,7 +216,11 @@ const TradingFlowWizard = ({
           </div>
           {assetList.length === 0 ? (
             <p className={styles.emptyAssets}>
-              {needsPartnerLink ? t('tradingFlowAssetsNeedLink') : t('tradingFlowNoAssets')}
+              {needsPartnerLink
+                ? t('tradingFlowAssetsNeedLink')
+                : assetsError
+                  ? t('tradingFlowAssetsLoadError')
+                  : t('tradingFlowNoAssets')}
             </p>
           ) : (
             <div className={styles.assetGrid}>

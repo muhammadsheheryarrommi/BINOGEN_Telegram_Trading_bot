@@ -32,6 +32,7 @@ const isSessionActive = (session) =>
 export const TradingProvider = ({ children }) => {
   const { user, setUser, hasTelegram } = useAuth();
   const [assets, setAssets] = useState([]);
+  const [assetsError, setAssetsError] = useState(null);
   const [strategies, setStrategies] = useState([]);
   const [activeSession, setActiveSession] = useState(null);
   const [mockMode, setMockMode] = useState(true);
@@ -56,7 +57,9 @@ export const TradingProvider = ({ children }) => {
     try {
       const assetsRes = await fetchPartnerAssets();
       setAssets(Array.isArray(assetsRes.assets) ? assetsRes.assets : []);
-    } catch {
+      setAssetsError(null);
+    } catch (err) {
+      setAssetsError(err?.response?.data?.error || err.message || 'Failed to load assets');
       /* keep previous list on transient failure */
     }
   }, [hasTelegram, user?.partnerLinked]);
@@ -212,6 +215,7 @@ export const TradingProvider = ({ children }) => {
     <TradingContext.Provider
       value={{
         assets,
+        assetsError,
         strategies,
         activeSession,
         mockMode,

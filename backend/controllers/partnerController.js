@@ -3,6 +3,7 @@ const partnerApi = require('../services/partnerApiService');
 const { config } = require('../config/env');
 const { isDbConnected, profileFromTelegramUser } = require('../utils/dbState');
 const logger = require('../utils/logger');
+const { resolveAssetPayout } = require('../utils/payout');
 
 /**
  * Silent onboarding: register + login via Partner API, link referral, no external UI.
@@ -184,20 +185,27 @@ const getAssets = async (req, res, next) => {
     const data = await partnerApi.fetchAssets(user);
     const raw = Array.isArray(data.assets) ? data.assets : [];
     // Only return available assets meeting the payout threshold (default 80%+).
-    const assets = raw
-      .map((a) => {
-        const payoutRaw = a.payout ?? a.max_payout ?? a.payoutPercent;
-        const payout = payoutRaw != null && Number.isFinite(Number(payoutRaw)) ? Math.round(Number(payoutRaw)) : null;
-        return { ...a, payout };
-      })
-      .filter((a) => a.payout != null && a.payout > MIN_ASSET_PAYOUT)
+    const normalized = raw.map((a) => ({ ...a, payout: resolveAssetPayout(a) }));
+    const assets = normalized
+      .filter((a) => a.payout != null && a.payout >= MIN_ASSET_PAYOUT)
       .sort((a, b) => (b.payout || 0) - (a.payout || 0));
+
+    if (raw.length > 0 && assets.length === 0) {
+      const sample = normalized.slice(0, 5).map((a) => ({ id: a.id || a.symbol, payout: a.payout }));
+      logger.warn('partner', 'All assets filtered below payout threshold', {
+        telegramId,
+        scanned: raw.length,
+        minPayout: MIN_ASSET_PAYOUT,
+        sample,
+      });
+    }
 
     return res.status(200).json({
       success: true,
       assets,
       minPayout: MIN_ASSET_PAYOUT,
       scanned: raw.length,
+      eligible: assets.length,
       mockMode: partnerApi.isMockMode(),
     });
   } catch (err) {
