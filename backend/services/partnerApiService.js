@@ -158,6 +158,76 @@ function credentialsFromUser(user) {
   };
 }
 
+async function refreshUserAccessToken(refreshToken) {
+  if (!refreshToken) {
+    throw new PartnerApiError('User refresh token missing', 401, 'NO_REFRESH');
+  }
+  // user-auth /refresh only needs the refresh_token body (see partners-api-docs.md)
+  const data = await request('POST', `${apiBase()}/user-auth/refresh`, {
+    refresh_token: refreshToken,
+  });
+  return {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token || refreshToken,
+    expires_in: data.expires_in || 3600,
+    userId: data.user?.user_id != null ? String(data.user.user_id) : undefined,
+    user: data.user,
+  };
+}
+
+/**
+ * Ensure the user's partner access token is usable for WS/HTTP.
+ * Refreshes or re-logins when expired / near expiry. Persists tokens on user doc.
+ */
+async function ensureFreshUserSession(userRecord, { force = false } = {}) {
+  if (!userRecord) {
+    throw new PartnerApiError('Partner user session not linked', 400, 'NO_USER_TOKEN');
+  }
+
+  const expiresAt = userRecord.partnerTokenExpiresAt
+    ? new Date(userRecord.partnerTokenExpiresAt).getTime()
+    : 0;
+  // If expiry is unknown, keep the existing token and only refresh on explicit force / WS auth fail.
+  const stillFresh =
+    Boolean(userRecord.partnerAccessToken && userRecord.partnerUserId) &&
+    (!expiresAt || expiresAt > Date.now() + 60_000);
+
+  if (!force && stillFresh) {
+    return credentialsFromUser(userRecord);
+  }
+
+  const emailDomain = config.partner.userEmailDomain || 'binogenbot.com';
+  const telegramId = String(userRecord.telegramId || '');
+  const email = `user${telegramId}@${emailDomain}`;
+
+  try {
+    if (userRecord.partnerRefreshToken) {
+      const refreshed = await refreshUserAccessToken(userRecord.partnerRefreshToken);
+      applyUserTokens(userRecord, refreshed);
+      if (typeof userRecord.save === 'function') await userRecord.save();
+      logger.info('partner', 'Refreshed user partner token', { telegramId });
+      return credentialsFromUser(userRecord);
+    }
+  } catch (err) {
+    logger.warn('partner', 'User token refresh failed, will re-login', {
+      telegramId,
+      message: err.message,
+    });
+  }
+
+  if (!telegramId) {
+    throw new PartnerApiError('Partner user session not linked', 400, 'NO_USER_TOKEN');
+  }
+
+  const auth = await loginUser({ telegramId, email });
+  applyUserTokens(userRecord, auth);
+  if (auth.userId) userRecord.partnerUserId = String(auth.userId);
+  userRecord.partnerLinked = true;
+  if (typeof userRecord.save === 'function') await userRecord.save();
+  logger.info('partner', 'Re-logged partner user session', { telegramId });
+  return credentialsFromUser(userRecord);
+}
+
 function isMockMode() {
   return config.partner.mockMode;
 }
@@ -250,13 +320,27 @@ const fetchBalances = safeWrap(async (partnerUserId, mode = 'demo', userRecord =
   };
 });
 
-const fetchAssets = safeWrap(async (userRecord = null) => {
+const fetchAssets = safeWrap(async (userRecord = null, { skipCache = false, forceRefreshSession = false } = {}) => {
   if (isMockMode()) return mock.fetchAssets();
-  const creds = credentialsFromUser(userRecord);
-  return partnerWs.fetchAssetsList({
-    uid: creds.uid,
-    accessToken: creds.accessToken,
-  });
+  const creds = await ensureFreshUserSession(userRecord, { force: forceRefreshSession });
+  try {
+    return await partnerWs.fetchAssetsList(
+      { uid: creds.uid, accessToken: creds.accessToken },
+      { skipCache }
+    );
+  } catch (err) {
+    const authFail = ['WS_AUTH', 'WS_TOKEN_EXPIRED'].includes(err?.code) || err?.statusCode === 401 || err?.statusCode === 403;
+    if (!authFail || forceRefreshSession) throw err;
+    logger.warn('partner', 'Assets WS auth failed — forcing session refresh', {
+      code: err.code,
+      message: err.message,
+    });
+    const retryCreds = await ensureFreshUserSession(userRecord, { force: true });
+    return partnerWs.fetchAssetsList(
+      { uid: retryCreds.uid, accessToken: retryCreds.accessToken },
+      { skipCache: true }
+    );
+  }
 });
 
 async function executeTrade(params) {
@@ -326,6 +410,7 @@ module.exports = {
   registerUser,
   loginUser,
   ensurePartnerUserSession,
+  ensureFreshUserSession,
   fetchBalances,
   fetchAssets,
   executeDemoTrade,

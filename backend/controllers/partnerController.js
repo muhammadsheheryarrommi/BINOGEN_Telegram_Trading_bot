@@ -178,7 +178,9 @@ const MIN_ASSET_PAYOUT = Math.max(
 const getAssets = async (req, res, next) => {
   try {
     const telegramId = String(req.telegramUser.id);
-    const user = await User.findOne({ telegramId }).select('+partnerAccessToken');
+    const user = await User.findOne({ telegramId }).select(
+      '+partnerAccessToken +partnerRefreshToken +partnerTokenExpiresAt'
+    );
     if (!partnerApi.isMockMode() && (!user?.partnerAccessToken || !user?.partnerLinked)) {
       return res.status(400).json({ success: false, error: 'Partner onboarding required for live assets' });
     }
@@ -206,9 +208,15 @@ const getAssets = async (req, res, next) => {
       minPayout: MIN_ASSET_PAYOUT,
       scanned: raw.length,
       eligible: assets.length,
+      cached: Boolean(data.cached),
       mockMode: partnerApi.isMockMode(),
     });
   } catch (err) {
+    logger.error('partner', 'getAssets failed', {
+      telegramId: String(req.telegramUser?.id || ''),
+      code: err.code,
+      message: err.message,
+    });
     next(err);
   }
 };

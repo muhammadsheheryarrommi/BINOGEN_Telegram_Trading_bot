@@ -11,6 +11,10 @@ const { PartnerApiError } = require('./partnerErrors');
 
 const DEFAULT_WS_ORIGIN = 'https://ws.partners-po.com';
 
+/** Shared assets cache — common.assets_list is the same for all users. */
+let assetsCache = { at: 0, payload: null };
+const ASSETS_CACHE_TTL_MS = 60_000;
+
 function decodePayload(payload) {
   if (payload == null) return null;
   if (Buffer.isBuffer(payload)) {
@@ -51,10 +55,38 @@ function wsOrigin() {
   return raw.replace(/\/socket\.io\/?$/i, '');
 }
 
+function getCachedAssets() {
+  if (assetsCache.payload && Date.now() - assetsCache.at < ASSETS_CACHE_TTL_MS) {
+    return assetsCache.payload;
+  }
+  return null;
+}
+
+function setCachedAssets(payload) {
+  assetsCache = { at: Date.now(), payload };
+}
+
+function parseAssetsPayload(payload) {
+  const decoded = decodePayload(payload);
+  const list = extractAssetsArray(decoded);
+  const assets = list.filter(isAssetAvailable).map(mapAsset);
+  if (!assets.length) {
+    logger.warn('partner-ws', 'Assets list empty or unparseable', {
+      decodedType: decoded == null ? 'null' : Array.isArray(decoded) ? 'array' : typeof decoded,
+      rawCount: list.length,
+    });
+  }
+  return { success: true, assets, scanned: list.length };
+}
+
+/**
+ * Authenticate then run handler. Used for trades (emit after auth.success).
+ */
 function withUserSocket({ uid, accessToken }, handler, timeoutMs = config.partner.requestTimeoutMs) {
   return new Promise((resolve, reject) => {
     const socket = io(wsOrigin(), {
       transports: ['websocket'],
+      path: '/socket.io',
       reconnection: false,
       timeout: Math.min(timeoutMs, 20000),
     });
@@ -90,9 +122,18 @@ function withUserSocket({ uid, accessToken }, handler, timeoutMs = config.partne
       );
     });
 
+    socket.on('user.disconnect_token_expired', () => {
+      finish(reject, new PartnerApiError('Partner token expired', 401, 'WS_TOKEN_EXPIRED'));
+    });
+
     socket.on('connect', () => {
+      const numericUid = Number(uid);
+      if (!Number.isFinite(numericUid)) {
+        finish(reject, new PartnerApiError('Invalid partner user id', 400, 'WS_UID'));
+        return;
+      }
       socket.emit('user.auth', {
-        uid: Number(uid),
+        uid: numericUid,
         token: accessToken,
       });
     });
@@ -125,32 +166,95 @@ function mapAsset(item) {
   };
 }
 
-async function fetchAssetsList(credentials) {
-  return withUserSocket(credentials, (socket) =>
-    new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        reject(new PartnerApiError('Partner assets list timed out', 504, 'WS_ASSETS'));
-      }, config.partner.requestTimeoutMs);
+/**
+ * Fetch assets over WS. Registers `common.assets_list` BEFORE auth so we do
+ * not miss the push that often arrives immediately after login.
+ */
+async function fetchAssetsList(credentials, { skipCache = false } = {}) {
+  if (!skipCache) {
+    const cached = getCachedAssets();
+    if (cached) return { ...cached, cached: true };
+  }
 
-      socket.once('common.assets_list', (payload) => {
-        clearTimeout(timer);
-        try {
-          const decoded = decodePayload(payload);
-          const list = extractAssetsArray(decoded);
-          const assets = list.filter(isAssetAvailable).map(mapAsset);
-          if (!assets.length) {
-            logger.warn('partner-ws', 'Assets list empty or unparseable', {
-              decodedType: decoded == null ? 'null' : Array.isArray(decoded) ? 'array' : typeof decoded,
-              rawCount: list.length,
-            });
-          }
-          resolve({ success: true, assets, scanned: list.length });
-        } catch (err) {
-          reject(new PartnerApiError('Failed to parse assets list', 502));
-        }
+  const timeoutMs = Math.max(config.partner.requestTimeoutMs || 15000, 25000);
+
+  return new Promise((resolve, reject) => {
+    const socket = io(wsOrigin(), {
+      transports: ['websocket'],
+      path: '/socket.io',
+      reconnection: false,
+      timeout: Math.min(timeoutMs, 25000),
+    });
+
+    let settled = false;
+    const finish = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        socket.removeAllListeners();
+        socket.close();
+      } catch {
+        /* ignore */
+      }
+      fn(value);
+    };
+
+    const timer = setTimeout(() => {
+      const cached = getCachedAssets();
+      if (cached) {
+        logger.warn('partner-ws', 'Assets timed out — serving cache');
+        finish(resolve, { ...cached, cached: true, stale: true });
+        return;
+      }
+      finish(reject, new PartnerApiError('Partner assets list timed out', 504, 'WS_ASSETS'));
+    }, timeoutMs);
+
+    // CRITICAL: listen before auth — server may push assets right after auth.success
+    socket.on('common.assets_list', (payload) => {
+      try {
+        const result = parseAssetsPayload(payload);
+        setCachedAssets(result);
+        finish(resolve, result);
+      } catch {
+        finish(reject, new PartnerApiError('Failed to parse assets list', 502));
+      }
+    });
+
+    socket.on('connect_error', (err) => {
+      logger.error('partner-ws', 'Assets connect error', { message: err.message });
+      const cached = getCachedAssets();
+      if (cached) {
+        finish(resolve, { ...cached, cached: true, stale: true });
+        return;
+      }
+      finish(reject, new PartnerApiError('Partner WebSocket connection failed', 503, 'WS_CONNECT'));
+    });
+
+    socket.on('user.auth.error', (payload) => {
+      const data = decodePayload(payload);
+      finish(
+        reject,
+        new PartnerApiError(data?.message || 'Partner WebSocket auth failed', 403, 'WS_AUTH')
+      );
+    });
+
+    socket.on('user.disconnect_token_expired', () => {
+      finish(reject, new PartnerApiError('Partner token expired', 401, 'WS_TOKEN_EXPIRED'));
+    });
+
+    socket.on('connect', () => {
+      const numericUid = Number(credentials.uid);
+      if (!Number.isFinite(numericUid)) {
+        finish(reject, new PartnerApiError('Invalid partner user id', 400, 'WS_UID'));
+        return;
+      }
+      socket.emit('user.auth', {
+        uid: numericUid,
+        token: credentials.accessToken,
       });
-    })
-  );
+    });
+  });
 }
 
 async function executeTradeOnSocket(credentials, params) {
@@ -230,4 +334,5 @@ module.exports = {
   decodePayload,
   fetchAssetsList,
   executeTradeOnSocket,
+  getCachedAssets,
 };

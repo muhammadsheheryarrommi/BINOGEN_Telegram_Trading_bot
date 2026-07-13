@@ -7,6 +7,11 @@ const { config } = require('../config/env');
 const SAFE_CLIENT_MESSAGES = {
   PARTNER_ERROR: 'Trading service temporarily unavailable. Please try again.',
   TIMEOUT: 'Request timed out. Please try again.',
+  WS_TIMEOUT: 'Could not load live assets. Tap Refresh to try again.',
+  WS_ASSETS: 'Could not load live assets. Tap Refresh to try again.',
+  WS_CONNECT: 'Could not reach trading service. Tap Refresh to try again.',
+  WS_AUTH: 'Trading session expired. Tap Retry Link or Refresh.',
+  WS_TOKEN_EXPIRED: 'Trading session expired. Tap Retry Link or Refresh.',
   SESSION_BUSY: 'A session is already in progress.',
   SESSION_ALREADY_ACTIVE: 'A session is already in progress.',
   SESSION_INVALID: 'Unable to start session. Check your account and try again.',
