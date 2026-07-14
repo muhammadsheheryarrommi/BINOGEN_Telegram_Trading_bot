@@ -88,7 +88,7 @@ const StrategyCard = ({
         </li>
       </ul>
 
-      {tokenBalance != null && showStart && (
+      {tokenBalance != null && (
         <p className={`${styles.balanceHint} ${insufficient ? styles.insufficient : ''}`}>
           {insufficient ? t('insufficientTokens') : t('planBalanceOk', { balance: tokenBalance })}
         </p>
@@ -115,7 +115,7 @@ const StrategyCard = ({
         type="button"
         className={shellClass}
         onClick={onSelect}
-        disabled={disabled || insufficient}
+        disabled={disabled}
         aria-pressed={selected}
       >
         <Card className={styles.cardInner}>{inner}</Card>

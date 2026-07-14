@@ -172,15 +172,33 @@ export const TradingProvider = ({ children }) => {
   const toggleAccountMode = async (mode) => {
     if (modeSwitching) return;
     setModeSwitching(true);
+    // Optimistic UI — never leave the Practice/Live tabs stuck waiting on Partner API.
+    setUser((prev) => (prev ? { ...prev, accountMode: mode } : prev));
     try {
       const res = await setAccountMode(mode);
       setUser((prev) => ({
         ...prev,
-        accountMode: res.accountMode,
-        demoBalance: res.demoBalance,
-        realBalance: res.realBalance,
+        accountMode: res.accountMode || mode,
+        demoBalance: res.demoBalance ?? prev?.demoBalance,
+        realBalance: res.realBalance ?? prev?.realBalance,
       }));
-      await syncBalances(mode);
+      // Balance sync is best-effort and must not block tab switching.
+      syncBalances(mode)
+        .then((bal) => {
+          if (!bal?.balance) return;
+          setUser((prev) => {
+            if (!prev) return prev;
+            if (mode === 'real') {
+              return { ...prev, realBalance: bal.balance.realBalance ?? bal.balance.amount ?? prev.realBalance };
+            }
+            return { ...prev, demoBalance: bal.balance.demoBalance ?? bal.balance.amount ?? prev.demoBalance };
+          });
+        })
+        .catch(() => {
+          /* keep optimistic mode */
+        });
+    } catch {
+      /* keep optimistic mode so user can continue the wizard */
     } finally {
       setModeSwitching(false);
     }

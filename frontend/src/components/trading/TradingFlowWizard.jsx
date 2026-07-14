@@ -91,6 +91,19 @@ const TradingFlowWizard = ({
   const step = STEPS[stepIndex];
   const canBack = stepIndex > 0 && step !== 'intro';
 
+  // Prefer an affordable plan so Start Session can enable when tokens allow.
+  useEffect(() => {
+    if (step !== 'plan' || !strategies?.length) return;
+    const current = strategies.find((s) => s.id === selectedPlanId);
+    const currentOk =
+      current && (tokenBalance == null || tokenBalance >= (current.tokenCost ?? 0));
+    if (currentOk) return;
+    const affordable = strategies.find(
+      (s) => tokenBalance == null || tokenBalance >= (s.tokenCost ?? 0)
+    );
+    if (affordable) setSelectedPlanId(affordable.id);
+  }, [step, strategies, tokenBalance, selectedPlanId]);
+
   const goNext = () => setStepIndex((i) => Math.min(i + 1, STEPS.length - 1));
   const goBack = () => setStepIndex((i) => Math.max(i - 1, 0));
 
@@ -172,16 +185,16 @@ const TradingFlowWizard = ({
             <button
               type="button"
               className={`${styles.modeTab} ${isDemo ? styles.modeActive : ''}`}
-              onClick={() => onModeSwitch(true)}
-              disabled={modeSwitching || sessionBusy}
+              onClick={() => onModeSwitch?.(true)}
+              disabled={modeSwitching}
             >
               {t('practiceModeLabel')}
             </button>
             <button
               type="button"
               className={`${styles.modeTab} ${!isDemo ? styles.modeActive : ''}`}
-              onClick={() => onModeSwitch(false)}
-              disabled={modeSwitching || sessionBusy}
+              onClick={() => onModeSwitch?.(false)}
+              disabled={modeSwitching}
             >
               {t('realAccount')}
             </button>
@@ -338,7 +351,9 @@ const TradingFlowWizard = ({
                 ? t('sessionInProgress')
                 : needsPartnerLink
                   ? t('partnerLinkRequiredTitle')
-                  : t('tradingFlowLaunch')}
+                  : tokenBalance != null && tokenBalance < (selectedPlan?.tokenCost ?? 0)
+                    ? t('insufficientTokens')
+                    : t('tradingFlowLaunch')}
             </button>
           </div>
         </div>

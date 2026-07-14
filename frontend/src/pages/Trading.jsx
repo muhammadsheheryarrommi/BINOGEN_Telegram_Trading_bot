@@ -98,10 +98,13 @@ const Trading = () => {
   };
 
   const handleModeSwitch = async (demo) => {
-    if (hasTelegram) {
-      await toggleAccountMode(demo ? 'demo' : 'real');
-    }
     setPracticeMode(demo);
+    if (!hasTelegram) return;
+    try {
+      await toggleAccountMode(demo ? 'demo' : 'real');
+    } catch (err) {
+      showStrategyToast(err?.response?.data?.error || err.message || t('partnerLinkFailed'));
+    }
   };
 
   const handleRetryPartnerLink = async () => {
