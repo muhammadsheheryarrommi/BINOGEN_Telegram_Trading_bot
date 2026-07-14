@@ -30,7 +30,15 @@ const ProfitCard = memo(function ProfitCard({ session }) {
             <span className={styles.label}>{t('sessionTradeOf')}</span>
             <span className={styles.value}>
               {t('sessionTradeSlash', {
-                current: Math.max(1, Number(session.currentTradeRound) || (session.state === 'completed' ? progress.total : 1) || 1),
+                current:
+                  session.state === 'completed' && (session.summary?.totalTrades || 0) === 0
+                    ? 0
+                    : Math.max(
+                        0,
+                        Number(session.currentTradeRound) ||
+                          (session.state === 'completed' ? progress.completed : 1) ||
+                          0
+                      ),
                 total: progress.total || Math.max(1, Number(session.currentTradeRound) || 1),
               })}
             </span>

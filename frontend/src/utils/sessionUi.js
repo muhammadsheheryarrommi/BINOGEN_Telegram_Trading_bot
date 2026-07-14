@@ -98,10 +98,14 @@ export function getCompletedTradeRounds(session) {
   if (!session) return 0;
   const total = Number(session.tradesPerSession) || 0;
   const round = Number(session.currentTradeRound) || 0;
+  const fromSummary =
+    (Number(session.summary?.wins) || 0) + (Number(session.summary?.losses) || 0);
+  const executedTrades = Array.isArray(session.trades) ? session.trades.length : 0;
+
   if (session.state === 'completed') {
-    const fromSummary =
-      (Number(session.summary?.wins) || 0) + (Number(session.summary?.losses) || 0);
-    // Prefer planned rounds completed; fall back to summary counts / last round.
+    // Failed before any trade filled — do not treat currentTradeRound as completed.
+    if (session.error && executedTrades === 0 && fromSummary === 0) return 0;
+    if (fromSummary > 0) return Math.min(total || fromSummary, fromSummary);
     if (total > 0) return Math.min(total, Math.max(round, 0));
     return Math.max(round, fromSummary);
   }

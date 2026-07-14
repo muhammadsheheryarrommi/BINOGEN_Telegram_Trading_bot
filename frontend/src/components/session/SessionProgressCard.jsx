@@ -47,7 +47,9 @@ const SessionProgressCard = memo(function SessionProgressCard({ session, onStart
 
       {completed && (
         <div className={styles.final}>
-          <p className={styles.finalTitle}>{t('sessionCompletedHeadline')}</p>
+          <p className={styles.finalTitle}>
+            {session.error ? t('sessionFailedHeadline') : t('sessionCompletedHeadline')}
+          </p>
           <p className={styles.finalRow}>
             {t('sessionFinalProfit')}:{' '}
             <strong className={net >= 0 ? styles.up : styles.down}>{formatPl(net)}</strong>

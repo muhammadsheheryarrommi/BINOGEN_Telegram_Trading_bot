@@ -23,7 +23,11 @@ const TradeHistoryCard = memo(function TradeHistoryCard({ session }) {
 
       <div className={styles.list} ref={listRef}>
         {trades.length === 0 ? (
-          <p className={styles.empty}>{t('sessionWaitingFirstTrade')}</p>
+          <p className={styles.empty}>
+            {session.state === 'completed' && session.error
+              ? t('sessionNoTradesFailed')
+              : t('sessionWaitingFirstTrade')}
+          </p>
         ) : (
           trades.map((tr, index) => {
             const isWin = tr.result === 'win';

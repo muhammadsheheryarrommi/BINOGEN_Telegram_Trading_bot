@@ -45,6 +45,7 @@ const startSession = async (req, res) => {
       err.code === 'SESSION_BUSY' ||
       err.code === 'SESSION_ALREADY_ACTIVE' ||
       err.code === 'INSUFFICIENT_TOKENS' ||
+      err.code === 'INSUFFICIENT_BALANCE' ||
       /Insufficient|onboarding|Unknown/i.test(err.message)
         ? 400
         : 500;

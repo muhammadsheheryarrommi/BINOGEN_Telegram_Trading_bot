@@ -15,6 +15,7 @@ const SAFE_CLIENT_MESSAGES = {
   SESSION_BUSY: 'A session is already in progress.',
   SESSION_ALREADY_ACTIVE: 'A session is already in progress.',
   SESSION_INVALID: 'Unable to start session. Check your account and try again.',
+  INSUFFICIENT_BALANCE: 'Insufficient live balance. Switch to Demo or fund your live account.',
 };
 
 function sanitizeForClient(err, fallback = 'An error occurred. Please try again.') {

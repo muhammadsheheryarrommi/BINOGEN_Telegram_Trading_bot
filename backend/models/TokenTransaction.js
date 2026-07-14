@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const TX_TYPES = [
   'session_deduction',
+  'session_refund',
   'referral_reward',
   'deposit_reward',
   'manual_adjustment',

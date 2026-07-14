@@ -120,6 +120,27 @@ function pickDirection() {
   return Math.random() > 0.5 ? 'call' : 'put';
 }
 
+function friendlySessionError(err) {
+  const msg = String(err?.message || 'Session failed');
+  const lower = msg.toLowerCase();
+  const code = err?.code;
+  if (
+    code === 'INSUFFICIENT_BALANCE' ||
+    lower.includes('insufficient') ||
+    lower.includes('not enough') ||
+    (lower.includes('balance') && lower.includes('fail'))
+  ) {
+    return 'Trade failed: insufficient live balance. Switch to Demo or fund your live account, then try again.';
+  }
+  if (code === 'WS_AUTH' || code === 'WS_TOKEN_EXPIRED' || lower.includes('token expired') || lower.includes('invalid token')) {
+    return 'Trading session expired. Use Retry Link, then start a new session.';
+  }
+  if (code === 'TRADE_FAIL' || lower.includes('trade open failed')) {
+    return msg.length < 120 ? msg : 'Trade open failed. Check your live balance and try again.';
+  }
+  return msg;
+}
+
 function releaseLocks(telegramId, sessionId) {
   if (runningByUser.get(telegramId) === sessionId) runningByUser.delete(telegramId);
   runningBySession.delete(sessionId);
@@ -327,18 +348,37 @@ async function runSessionLoop(sessionId, telegramId) {
     await rewardProcessingEngine.onSessionCompleted(telegramId);
     await syncBalance(user);
   } catch (err) {
-    logger.error('session', 'Loop error', { sessionId, telegramId, err: err.message });
+    logger.error('session', 'Loop error', { sessionId, telegramId, err: err.message, code: err.code });
     const session = await TradingSession.findById(sessionId);
     if (session && !TERMINAL_STATES.includes(session.state)) {
       session.summary = session.summary || { totalTrades: 0, wins: 0, losses: 0, netProfit: 0 };
+      const hadNoTrades = !(session.trades && session.trades.length);
+      const friendly = friendlySessionError(err);
       await completeSession(session, {
         sessionProfit: session.sessionProfit,
         summary: session.summary,
-        error: err.message,
+        error: friendly,
       });
+      // Refund tokens if the first trade never opened (user paid for nothing).
+      if (hadNoTrades && Number(session.tokenCost) > 0) {
+        try {
+          await walletService.creditTokens(telegramId, Number(session.tokenCost), {
+            type: 'session_refund',
+            reason: `Refund: session failed before first trade (${session._id})`,
+            referenceId: String(session._id),
+            metadata: { sessionId: String(session._id), originalError: err.message },
+          });
+        } catch (refundErr) {
+          logger.error('session', 'Token refund failed', {
+            sessionId,
+            telegramId,
+            err: refundErr.message,
+          });
+        }
+      }
       const failedUser = await User.findOne({ telegramId });
       if (failedUser) {
-        await automationService.send('session_error', telegramId, { message: err.message });
+        await automationService.send('session_error', telegramId, { message: friendly });
       }
     }
   } finally {
@@ -401,7 +441,9 @@ async function startSession(telegramId, { strategyId, assetId, assetPair, accoun
     throw err;
   }
 
-  const user = await User.findOne({ telegramId });
+  const user = await User.findOne({ telegramId }).select(
+    '+partnerAccessToken +partnerRefreshToken +partnerRealLogin'
+  );
   if (!user) throw new Error('User not found');
   if (!user.partnerLinked) {
     throw new Error('Complete partner onboarding before starting a session');
@@ -415,11 +457,39 @@ async function startSession(telegramId, { strategyId, assetId, assetPair, accoun
     throw err;
   }
 
+  const mode = accountMode || user.accountMode || 'demo';
+  const tradeAmount =
+    investmentAmount != null && Number.isFinite(Number(investmentAmount)) && Number(investmentAmount) > 0
+      ? Number(investmentAmount)
+      : strategy.baseAmount;
+
+  // Block live sessions when the Pocket balance cannot cover the first trade.
+  if (mode === 'real') {
+    try {
+      if (user.partnerAccessToken) {
+        const bal = await partnerApi.fetchBalances(user.partnerUserId, 'real', user);
+        if (bal.realLogin) user.partnerRealLogin = bal.realLogin;
+        user.realBalance = bal.realBalance ?? bal.balance ?? user.realBalance;
+        await user.save();
+      }
+    } catch (balErr) {
+      logger.warn('session', 'Preflight balance sync failed', { telegramId, err: balErr.message });
+    }
+    const liveBal = Number(user.realBalance) || 0;
+    if (liveBal < tradeAmount) {
+      const err = new Error(
+        `Insufficient live balance ($${liveBal.toFixed(2)}). Need at least $${Number(tradeAmount).toFixed(2)}, or switch to Demo.`
+      );
+      err.code = 'INSUFFICIENT_BALANCE';
+      throw err;
+    }
+  }
+
   const baseSession = {
     telegramId,
     strategyId: strategy.id,
     state: 'starting',
-    accountMode: accountMode || user.accountMode || 'demo',
+    accountMode: mode,
     assetId,
     assetPair: assetPair || assetId,
     currentStep: 0,
